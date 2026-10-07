@@ -1,0 +1,192 @@
+/* AI RADAR — apmācības lapa (TrainingUI), dizains «Nakts maiņa» (brief 9.9). Prefikss .trn-.
+   Tikai app.css žetoni (--s1/--s2/--s3, --line/--line-strong, --ink*, statusu kopas, --ov-* uz skatuves).
+   Komponentus ņem no app.css: .view__head, .tabs/.tab, .panel, .tbl, .kpis/.kpi, .field, .seg, .chip, .notice, .progress, .btn.
+   Statuss = forma (RADAR.shape) + teksts; krāsa tikai papildina. Sarkanais (--crit) netiek lietots: kļūdas ir oranžas (--high). */
+
+.trn { display: grid; gap: var(--sp-4); align-content: start; min-width: 0; }
+.trn .view__head { min-height: 0; }
+.trn-tabs.tabs { margin-bottom: 0; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+/* fokusa rāmis cilnes iekšpusē — ritināmā josla to neapgriež */
+.trn-tabs .tab:focus-visible { outline-offset: -2px; box-shadow: none; }
+.trn-body { display: grid; gap: var(--sp-4); align-content: start; min-width: 0; }
+.trn-body:focus { outline: none; }
+
+/* paneļi un režģi */
+.trn .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-content: start; }
+.trn .panel > h2, .trn .panel__head h2, .trn .trn-sub { margin: 0; font: var(--t-h3); }
+.trn .panel > h3.trn-sub { font: 600 15px/20px var(--font-head); margin-top: var(--sp-1); }
+.trn .panel__head { margin-bottom: 0; }
+.trn .panel > .tbl-wrap { margin: 0; }
+/* tabulas paneļi: galva ar apakšlīniju, tabula līdz malām */
+.trn .panel.panel--flush { gap: 0; }
+.trn .panel--flush > .tbl-wrap { border: 0; border-radius: 0 0 var(--r-2) var(--r-2); }
+.trn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--sp-4); align-items: start; }
+.trn-grid-jobs { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+@media (max-width: 1100px) { .trn-grid-jobs { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- datu kopa */
+.trn-kpis { row-gap: var(--sp-4); }
+.trn-disk { min-width: min(100%, 260px); }
+.trn-disk .kpi__value { font: 650 28px/32px var(--font-num); }
+.trn-disk .progress { margin-top: 6px; }
+.trn-disk .progress > div { background: var(--ink-2); }
+.trn-disk.is-full .progress > div { background: var(--high); }
+.trn-privacy { align-items: center; flex-wrap: wrap; }
+.trn-privacy > span:not(.chip) { flex: 1 1 280px; min-width: 0; }
+.trn-privacy .i { color: var(--ink-2); flex: none; }
+.trn-privacy .chip { flex: none; }
+
+/* horizontālie stabiņi (klases) */
+.trn-hbars { display: grid; gap: 6px; }
+.trn-hbar { display: grid; grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) 64px; align-items: center; gap: var(--sp-2); font: var(--t-ui); }
+.trn-hbar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trn-hbar b { font: var(--t-num); font-variant-numeric: tabular-nums; text-align: end; }
+.trn-bar { height: 8px; min-width: 40px; background: var(--s3); border: 1px solid var(--line-strong); border-radius: 1px; overflow: hidden; }
+.trn-bar > i { display: block; height: 100%; background: var(--viz-1); }
+
+/* atslēga = vērtība (sadale, iemesli) kā definīciju saraksts */
+.trn-kv { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 2px var(--sp-4); margin: 0; font: var(--t-ui); }
+.trn-kv dt { color: var(--ink-2); overflow-wrap: anywhere; }
+.trn-kv dd { margin: 0; text-align: end; font: var(--t-num); font-variant-numeric: tabular-nums; }
+
+/* pa dienām: kadri = pilns --viz-1, numuri = svītrots --viz-2 (atšķiras ne tikai krāsā) */
+.trn-days { display: flex; align-items: flex-end; gap: 3px; height: 160px; overflow-x: auto; padding-bottom: 2px;
+  border-bottom: 1px solid var(--line-strong); }
+.trn-day { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 18px; flex: none; }
+.trn-day i { display: block; width: 12px; min-height: 1px; background: var(--viz-1); border-radius: 1px 1px 0 0; }
+.trn-day-plate i { background: repeating-linear-gradient(45deg, var(--viz-2) 0 3px, transparent 3px 5px); box-shadow: inset 0 0 0 1px var(--viz-2); }
+.trn-day span { font: 500 11px/12px var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink-2);
+  writing-mode: vertical-rl; transform: rotate(180deg); margin-top: 4px; }
+.trn-legend { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); font: var(--t-small); color: var(--ink-2); }
+.trn-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.trn-legend i { width: 12px; height: 12px; display: inline-block; background: var(--viz-1); }
+.trn-legend i.trn-lg-plate { background: repeating-linear-gradient(45deg, var(--viz-2) 0 3px, transparent 3px 5px); box-shadow: inset 0 0 0 1px var(--viz-2); }
+
+/* formas */
+.trn-form { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: flex-end; }
+.trn-form .field { flex: 0 1 auto; }
+.trn-form .field input:not([type="checkbox"]), .trn-form .field select { width: 100%; }
+.trn-form input[type="number"] { width: 128px; }
+.trn-form .check { align-self: center; min-height: var(--ctl-h); align-items: center; }
+.trn-form .check input { margin-top: 0; }
+.trn-jobparams { display: contents; }
+.trn-cfgform .btn, .trn-jobform .btn { align-self: flex-end; }
+
+/* ---------------------------------------------------------------- tabulas */
+.trn .tbl-wrap { max-height: none; }
+.trn .tbl td.trn-id, .trn .tbl th.trn-id { white-space: nowrap; }
+.trn-id { font: var(--t-hash); font-variant-numeric: tabular-nums; }
+.trn .tbl td.trn-notes { max-width: 260px; color: var(--ink-2); font: var(--t-small); white-space: normal; padding-block: 6px; }
+.trn .tbl td.td-actions { width: 1%; }
+.trn .tbl tr.trn-m-retired td { color: var(--ink-3); }
+.trn .tbl tr.trn-m-retired td .chip { color: var(--ink-2); }
+.trn .tbl tbody tr[data-id] { cursor: pointer; }
+.trn .tbl tbody tr[data-id]:focus-visible td { background: var(--s2); }
+.trn .tbl th.trn-pk { color: var(--ink); box-shadow: inset 0 -3px 0 var(--edge-mark); }
+.trn .tbl td.trn-pk { font-weight: 700; }
+.trn-delta-up { color: var(--ok-text); }
+.trn-delta-down { color: var(--high-text); }
+.trn-prog { display: grid; gap: 2px; min-width: 120px; padding-block: 6px; }
+.trn-prog small { color: var(--ink-2); font: var(--t-small); white-space: nowrap; }
+.trn-prog .progress > div { background: var(--ink-2); }
+.trn-camtoggle { vertical-align: middle; }
+
+/* darba detaļas */
+.trn-jobdetail:empty { display: none; }
+.trn-jobdetail h2 { font: var(--t-h3); display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.trn-chartbox { position: relative; height: 240px; }
+.trn-log { max-height: 280px; overflow: auto; margin: 0; padding: var(--sp-2) var(--sp-3); background: var(--s2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--r-2); font: 400 13px/18px var(--font-num); white-space: pre-wrap; word-break: break-all; }
+.trn-log:empty::before { content: "—"; color: var(--ink-3); }
+.trn-result details { border: 1px solid var(--line); border-radius: var(--r-2); padding: var(--sp-2) var(--sp-3); }
+.trn-result summary { cursor: pointer; font: 600 14px/20px var(--font-ui); color: var(--ink); }
+.trn-result pre { max-height: 260px; overflow: auto; margin: var(--sp-2) 0 0; padding: var(--sp-2); background: var(--s2); border-radius: var(--r-1);
+  font: 400 13px/18px var(--font-num); white-space: pre-wrap; word-break: break-all; }
+
+/* ---------------------------------------------------------------- iezīmēšana */
+.trn-labelbar { align-items: flex-end; }
+.trn-labelbar .field { grid-auto-flow: row; gap: 4px; }
+.trn-labelbar .field > label { font: var(--t-small); color: var(--ink-2); }
+.trn-spacer { flex: 1 1 0; }
+.trn-acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.trn-classes { align-self: flex-end; }
+.trn-classes:empty { display: none; }
+.trn-cls kbd { margin-inline-start: 2px; }
+.trn-sw { width: 10px; height: 10px; flex: none; display: inline-block; background: var(--c, var(--ov-mzone)); box-shadow: 0 0 0 1px var(--line-strong); }
+
+/* klases krāsas uz tumšās skatuves (pārklājuma žetoni); klase vienmēr redzama arī tekstā (birka) */
+.trn-c0 { --c: var(--ov-mzone); } .trn-c1 { --c: var(--ov-approach); } .trn-c2 { --c: var(--ov-calib); }
+.trn-c3 { --c: var(--ov-tl); } .trn-c4 { --c: var(--ov-nostop); } .trn-c5 { --c: var(--ov-loop); }
+.trn-c6 { --c: var(--ov-lane); } .trn-c7 { --c: var(--stage-ink); } .trn-c8 { --c: var(--ov-stop); }
+
+.trn-work { display: grid; gap: var(--sp-3); min-width: 0; }
+.trn-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--sp-4); font: var(--t-ui); color: var(--ink); }
+.trn-meta > span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.trn-meta .trn-k { color: var(--ink-2); font: var(--t-small); }
+.trn-meta .num { font: var(--t-num); }
+.trn-meta .chip { align-self: center; }
+
+.trn-stage { position: relative; display: inline-block; justify-self: start; max-width: 100%; line-height: 0; user-select: none; cursor: crosshair;
+  background: var(--stage); border-radius: var(--r-2); }
+.trn-img { display: block; max-width: 100%; max-height: max(360px, calc(100vh - 300px)); -webkit-user-drag: none; }
+.trn-ov { position: absolute; inset: 0; }
+/* rāmis: nepārtraukts 2 px = apstiprināts; pārtraukts = modeļa priekšlikums (brief 9.9) */
+.trn-box { position: absolute; border: 2px solid var(--c, var(--ov-mzone)); box-shadow: 0 0 0 1px var(--ov-halo); cursor: move; }
+.trn-box.is-prop { border-style: dashed; }
+.trn-box.is-sel { border-width: 3px; outline: 2px solid var(--stage-ink); outline-offset: 1px; z-index: 1; }
+.trn-tag { position: absolute; left: -2px; top: -22px; padding: 0 6px; white-space: nowrap; pointer-events: none;
+  font: 600 13px/20px var(--font-ui); background: var(--ov-label-bg); color: var(--stage-ink); border-left: 3px solid var(--c, var(--ov-mzone));
+  border-radius: var(--r-1); }
+.trn-tag .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.trn-h { position: absolute; right: -6px; bottom: -6px; width: 12px; height: 12px; background: var(--stage-ink);
+  box-shadow: 0 0 0 1px var(--ov-halo); cursor: nwse-resize; }
+.trn-stage-sm .trn-img { max-height: 360px; }
+.trn-hint { margin: 0; }
+.trn-empty { padding: var(--sp-6) var(--sp-4); text-align: center; }
+
+/* numura zīmes režīms */
+.trn-platework { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-start; }
+.trn-platepanel { display: flex; flex-direction: column; gap: var(--sp-3); min-width: min(100%, 300px); flex: 1 1 300px; }
+.trn-platecrop { display: block; width: 100%; max-width: 520px; image-rendering: pixelated; background: var(--stage); border-radius: var(--r-2); }
+.trn-cands { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.trn-cand { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: var(--ctl-h); padding: 6px 10px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--s1); color: var(--ink); cursor: pointer;
+  font: inherit; text-align: start; transition: background-color var(--dur-1) var(--ease); }
+.trn-cand:hover { background: var(--s2); }
+.trn-cand b { font: 650 18px/22px var(--font-num); letter-spacing: .04em; }
+.trn-cand small { font: var(--t-small); color: var(--ink-2); }
+.trn-cand .plate { pointer-events: none; }
+.trn-platelabel input.trn-platein { max-width: 320px; width: 100%; min-height: calc(var(--ctl-h) + 12px);
+  font: 650 24px/28px var(--font-num); letter-spacing: .08em; text-transform: uppercase; }
+.trn-valid { min-height: 20px; }
+.trn-valid > span { display: inline-flex; align-items: center; gap: var(--sp-2); font: var(--t-ui); color: var(--ink); }
+
+/* ---------------------------------------------------------------- sintētika */
+.trn-synthhead { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: center; }
+.trn-synthhead p { flex: 1 1 320px; }
+.trn-synth { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--sp-3); }
+.trn-sp { margin: 0; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2); background: var(--s1);
+  border: 1px solid var(--line); border-radius: var(--r-2); }
+.trn-sp img { max-width: 100%; }
+.trn-sp .trn-aug { height: 48px; width: auto; align-self: flex-start; image-rendering: pixelated; }
+.trn-sp figcaption { display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
+.trn-sp figcaption b { font: var(--t-num); letter-spacing: .04em; }
+.trn-sp figcaption small { font: var(--t-small); color: var(--ink-2); }
+
+/* ---------------------------------------------------------------- tālrunis */
+@media (max-width: 767px) {
+  .trn-tabs.tabs { gap: var(--sp-4); }
+  .trn-hbar { grid-template-columns: minmax(64px, 36%) minmax(0, 1fr) 52px; }
+  .trn-acts { width: 100%; }
+  .trn-acts .btn { flex: 1 1 calc(50% - var(--sp-2)); }
+  .trn-acts kbd { display: none; }
+  .trn-spacer { display: none; }
+  .trn-labelbar .field { flex: 1 1 140px; }
+  .trn-labelbar .field select { width: 100%; }
+  .trn-form .field { flex: 1 1 140px; }
+  .trn-form input[type="number"] { width: 100%; }
+  .trn-form .btn { flex: 1 1 100%; }
+  .trn-chartbox { height: 200px; }
+  .trn .tbl td.trn-notes { max-width: 180px; }
+}
+@media (prefers-reduced-motion: reduce) { .trn-cand { transition: none; } }

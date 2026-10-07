@@ -1,0 +1,119 @@
+/* AI RADAR — transportlīdzekļa atribūtu modulis («Nakts maiņa»). Tikai app.css žetoni: virsmas --s1/--s2/--s3, līnijas --line/--line-strong,
+   teksts --ink/--ink-2, statusi --{ok,caut,high,info,off}-* (forma no RADAR.shape + teksts; krāsa tikai pastiprina), --r-*, --t-*, --font-*.
+   Komponenti no app.css: .dl, .hint, .chip, .notice, .tbl/.tbl-wrap, .panel__head, .btn, .empty, .loading-text.
+   Izkārtojums pēc konteinera platuma (lietas panelis 400 px, tālrunis 375 px, statistikas panelis plašs), nevis pēc ekrāna. */
+
+/* ======================================================================= bloks */
+.va { container: va / inline-size; display: grid; gap: 12px; min-width: 0; color: var(--ink); font: var(--t-ui); }
+.cp-sec .va { border-top: 1px solid var(--line); padding-top: 12px; }   /* lietas panelī – apakšsadaļa zem faktiem */
+.va--empty .hint { margin: 0; }
+.va__head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; margin: 0; }
+.va__head h3 { margin: 0; font: 600 15px/20px var(--font-head); }
+.va-fleet .va__head h2 { margin: 0; font: var(--t-h3); }
+.va__ver { font: 500 12px/16px var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.va__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@container va (width >= 600px) { .va__grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; } }
+
+.va__kv dd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.va__v { font-weight: 600; }
+.va__sub { font: var(--t-small); color: var(--ink-2); }
+.va__alt { flex-basis: 100%; list-style: none; margin: 0; padding: 0; font: var(--t-small); color: var(--ink-2); }
+.va__alt li { display: inline; }
+.va__alt li + li::before { content: " · "; }
+@container va (width < 300px) {
+  .va__kv { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .va__kv dd { margin-bottom: 6px; }
+}
+
+.va__note { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.va__note .st { margin-top: 3px; }
+.va__meta { grid-column: 1 / -1; margin: 0; display: grid; gap: 2px; }
+
+/* ======================================================================= ticamība un daļas */
+.va-conf { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.va-conf__n { font: 600 14px/20px var(--font-num); font-variant-numeric: tabular-nums; }
+.va-bar { display: inline-block; flex: none; width: 56px; height: 8px; background: var(--s3); border: 1px solid var(--line-strong);
+  border-radius: 1px; overflow: hidden; vertical-align: middle; }
+.va-bar__fill { display: block; height: 100%; background: var(--ink-2); }
+.va-bar--low .va-bar__fill { background: var(--caut-icon); }   /* zema ticamība: blakus vienmēr arī forma dia-cut */
+/* aizpildījuma platums 5 % soļos (bez iekļautiem stiliem) */
+.va-w0 { width: 0%; } .va-w5 { width: 5%; } .va-w10 { width: 10%; } .va-w15 { width: 15%; } .va-w20 { width: 20%; } .va-w25 { width: 25%; } .va-w30 { width: 30%; }
+.va-w35 { width: 35%; } .va-w40 { width: 40%; } .va-w45 { width: 45%; } .va-w50 { width: 50%; } .va-w55 { width: 55%; } .va-w60 { width: 60%; } .va-w65 { width: 65%; }
+.va-w70 { width: 70%; } .va-w75 { width: 75%; } .va-w80 { width: 80%; } .va-w85 { width: 85%; } .va-w90 { width: 90%; } .va-w95 { width: 95%; } .va-w100 { width: 100%; }
+
+/* ======================================================================= izmēri */
+.va-dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
+@container va (width < 280px) { .va-dims { grid-template-columns: minmax(0, 1fr); } }
+.va-dim { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 8px 10px; background: var(--s2);
+  border: 1px solid var(--line-strong); border-radius: var(--r-2); }
+.va-dim--measured { border-style: solid; }
+.va-dim--est { border-style: dashed; }   /* novērtējums: raustīta mala + teksts «novērtējums», ne tikai tonis */
+.va-dim__l { font: var(--t-small); color: var(--ink-2); }
+.va-dim__v { font: 650 22px/26px var(--font-num); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.va-dim--est .va-dim__v { color: var(--ink-2); }
+.va-dim__u { font: 500 14px/20px var(--font-num); color: var(--ink-2); }
+.va-dim__s { font: 400 12px/16px var(--font-ui); color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* ======================================================================= krāsu paraugi
+   Faktiskās transportlīdzekļa krāsas, nevis saskarnes statusi, tāpēc fiksētas vērtības abās tēmās;
+   nosaukums vienmēr blakus tekstā, mala --line-strong, lai balts/melns paraugs būtu redzams uz jebkuras virsmas. */
+.va-swatch { display: inline-block; flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-strong);
+  vertical-align: -1px; margin-inline-end: 6px; }
+.va-sw-white { background: #F4F4F2; }
+.va-sw-black { background: #16181B; }
+.va-sw-grey { background: #6E7276; }
+.va-sw-silver { background: linear-gradient(135deg, #D9DCDF, #9DA2A7); }
+.va-sw-red { background: #B3242B; }
+.va-sw-blue { background: #1F4E9A; }
+.va-sw-green { background: #2D7A43; }
+.va-sw-yellow { background: #E8C21C; }
+.va-sw-orange { background: #E0761E; }
+.va-sw-brown { background: #6B4527; }
+.va-sw-beige { background: #D8C7A4; }
+.va-sw-violet { background: #6A3D8F; }
+.va-sw-unknown { background: repeating-linear-gradient(45deg, var(--s1) 0 2px, var(--line-strong) 2px 4px); }
+
+/* ======================================================================= ReID norādes */
+.va-hints { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.va-hints-btn { max-width: 100%; white-space: normal; text-align: start; }
+.va-hints-out { display: grid; gap: 10px; width: 100%; min-width: 0; }
+.va-hints-out:empty { display: none; }
+.va-hints-out h4 { margin: 0; }
+.va-hints-out .empty { padding: 4px 0; margin: 0; }
+.va-sec { display: grid; gap: 6px; min-width: 0; }
+.va-sec__head { margin: 0; font: var(--t-th); color: var(--ink-2); }
+.va-cands { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.va-cand { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; min-width: 0; padding: 8px;
+  background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-2); }
+.va-cand__img { display: block; width: 96px; height: 64px; object-fit: cover; border-radius: var(--r-1); background: var(--stage); }
+.va-cand__img--none { display: grid; place-items: center; color: var(--off-icon); }
+.va-cand__body { display: grid; gap: 2px; min-width: 0; }
+.va-cand__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.va-cand__top .num { color: var(--ink-2); }
+.va-cand__meta { font: var(--t-small); color: var(--ink-2); overflow-wrap: anywhere; }
+@container va (width < 300px) {
+  .va-cand { grid-template-columns: minmax(0, 1fr); }
+  .va-cand__img { width: 100%; height: auto; aspect-ratio: 3 / 2; }
+}
+
+/* ======================================================================= autoparks / kalibrācijas pārbaude */
+.va .panel__head { margin: 0; }
+.va-calib { margin: 0; }
+.va-calib--suspect { background: var(--high-tint); }   /* app.css nav .notice--high; tonis atbilst formai tri/high */
+.va-tbl th.num, .va-tbl td.num { text-align: end; }
+/* rindas virsraksts (th scope=row) izskatās kā parasta šūna, nevis lipīga kolonnu galvene */
+.va-tbl tbody th { position: static; z-index: auto; font: var(--t-ui); color: var(--ink); text-align: start; padding: 0 12px;
+  height: var(--row-h); border-bottom: 1px solid var(--line); background: var(--s1); vertical-align: middle; }
+.va-tbl tbody tr:last-child th { border-bottom: 0; }
+.va-tbl tbody tr:hover th { background: var(--s2); }
+.va-grid3 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@container va (width >= 720px) { .va-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } }
+.va-grid3 h3 { margin: 0 0 6px; font: 600 15px/20px var(--font-head); }
+.va-grid3 .empty { padding: 4px 0; margin: 0; }
+.va-bars { list-style: none; margin: 0; padding: 0; display: grid; font: var(--t-small); }
+.va-bars li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(48px, 30%) 6ch; gap: 8px; align-items: center;
+  min-height: calc(var(--row-h) - 16px); border-bottom: 1px solid var(--line); }
+.va-bars li:last-child { border-bottom: 0; }
+.va-bars .va-bar { width: 100%; }
+.va-bars__l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.va-bars__n { font: 600 13px/18px var(--font-num); font-variant-numeric: tabular-nums; text-align: end; }

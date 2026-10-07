@@ -1,0 +1,77 @@
+# AI RADAR Latvija — sistēmas konfigurācija
+system:
+  name: "AI RADAR Latvija"
+  device_id: "LV-AIR-0001"          # ierīces identifikators pierādījumos
+  data_dir: "${AIRADAR_DATA:-./data}"  # pierādījumi, datubāze, atslēgas (NE OneDrive mapē!)
+  timezone: "Europe/Riga"
+  model: "yolo11s.pt"               # yolo11n.pt (vājāka iekārta) … yolo11x.pt (maksimāla precizitāte)
+  device: "auto"                    # auto | cuda:0 | cpu
+  imgsz: 960
+  det_conf: 0.3
+  host: "0.0.0.0"
+  port: 8080
+  https_port: 8443                  # telefona kameras lapa (HTTPS, pašparakstīts sertifikāts); 0 = izslēgts
+
+anpr:
+  detector_model: "yolo-v9-t-384-license-plate-end2end"
+  ocr_model: "cct-s-v2-global-model"
+  min_confidence: 0.6               # zemāka ticamība → operators pārbauda numuru manuāli
+  registry_min_confidence: 0.8      # OCTA/TA lietas balstās tikai uz numuru – stingrāks slieksnis
+
+go2rtc:                             # Nest WebRTC kameras un citi avoti caur go2rtc (tikai 127.0.0.1)
+  api_port: 1984
+  rtsp_port: 8554
+  webrtc_port: 8555
+  autostart: false
+
+# Apmācības datu vākšana no darba kamerām (iestatījumus var mainīt arī cilnē "Apmācība")
+training:
+  enabled: true
+  frame_interval_s: 10              # parastā kadru izlase
+  hard_interval_s: 2                # "grūtie" kadri (zema ticamība, nakts, reti TL) ne biežāk
+  quota_gb: 20
+  retention_days: 30                # neapstiprinātie kadri
+  verified_retention_days: 365
+  blur_persons: faces               # faces | persons | none
+
+# TL atribūti (izmēri, ES kategorija, virsbūve, krāsa) un ReID (klonētu numuru atklāšana)
+attributes:
+  enabled: true
+  heavy_min_conf: 0.90              # P(> 7,5 t), lai piemērotu smago TL ierobežojumu/sodu
+  reid:
+    enabled: true
+    allow_download: true            # mobilenet_v3_small svari (10 MB) no download.pytorch.org
+
+# Metroloģiskā pārbaude (salīdzinājums ar atsauces mērierīci / GPS kontrolbraucienu)
+metrology:
+  enabled: true
+  capture: session                  # session | always | off
+
+# VDAR (GDPR) – privātums pēc noklusējuma
+privacy:
+  passage_retention_hours: 24       # nepārkāpēju caurbraucieni (tikai HMAC pseidonīms, bez numura)
+  section_match_window_hours: 2     # ieejas ieraksts posma kontrolei
+  rejected_retention_days: 30       # noraidītu lietu pierādījumi tiek dzēsti
+  alert_retention_days: 30          # trauksmes un to momentuzņēmumi tiek dzēsti
+  blur_persons: true                # gājēji/velosipēdisti pierādījumos aizmiglojas
+  blur_other_plates: true           # citu transportlīdzekļu numuri aizmiglojas
+
+review:
+  auto_approve: false               # lēmumu vienmēr apstiprina amatpersona
+  four_eyes_above_eur: 300          # virs šīs summas vajag divus apstiprinātājus
+  dedup_s: 300                      # tas pats TL + pārkāpums vienā kamerā – ne biežāk (OCTA/TA – 1x diennaktī)
+
+integrations:
+  registry: {type: mock}            # mock | http (CSDD datu API: url, token)
+  notify: mock                      # mock | eadrese
+  webhooks: []                      # piem. VMS (Milestone/Genetec) notikumu URL
+
+# Vidējā ātruma kontroles posmi (kameras ar sinhronizētiem pulksteņiem: NTP/PTP)
+sections: []
+#  - id: "A2-1"
+#    name: "A2 Sēnīte – Sigulda"
+#    entry_camera: "a2_km35"
+#    exit_camera: "a2_km55"
+#    distance_m: 20000
+#    clock_sync_s: 0.05
+#    zone: {type: rural_paved, posted: 90, seasonal: {value: 100, from: "03-01", to: "11-30"}}

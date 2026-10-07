@@ -1,0 +1,16 @@
+id: demo_riga
+name: "Rīga, Krasta iela (demo, ANPR)"
+source: "${AIRADAR_DATA:-./data}/demo/plates.mp4"
+enabled: true
+loop: true
+realtime: true
+location: {lat: 56.9353, lon: 24.1406, road: "Krasta iela", km: null, direction: "uz centru"}
+zone: {type: urban, posted: 50}
+calibration:
+  image_points: [[0.142, 0.991], [0.859, 0.991], [0.745, 0.648], [0.255, 0.648]]
+  world_points: [[0, 0], [7.3, 0], [7.3, 66], [0, 66]]
+lanes:
+  - {id: "1", polygon: [[0.142, 0.991], [0.50, 0.991], [0.50, 0.648], [0.255, 0.648]], direction: [[0.40, 0.66], [0.33, 0.95]], kind: normal}
+  - {id: "2", polygon: [[0.50, 0.991], [0.859, 0.991], [0.745, 0.648], [0.50, 0.648]], direction: [[0.62, 0.66], [0.68, 0.95]], kind: normal}
+rules: {speeding: true, wrong_way: false, stopped_vehicle: false, registry_checks: true}
+anpr_every_n: 2

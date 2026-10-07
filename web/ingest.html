@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14171c">
+<title>AI RADAR — telefona kamera</title>
+<style>
+  :root{--bg:#14171c;--panel:#1d2128;--line:#2d333d;--ink:#eef1f5;--ink2:#9aa3af;--ok:#3ccf7a;--warn:#f2b33d;--bad:#ff5a52;--acc:#3d8bfd;
+        --r:12px;--ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--num:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 var(--ui);-webkit-text-size-adjust:100%}
+  body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  header b{font-size:15px;letter-spacing:.02em}
+  header .cam{color:var(--ink2);font-family:var(--num);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .langs button{background:none;border:1px solid var(--line);color:var(--ink2);border-radius:6px;padding:3px 7px;font:600 11px var(--ui)}
+  .langs button.on{color:var(--ink);border-color:var(--ink2)}
+  main{flex:1;display:flex;flex-direction:column;min-height:0}
+  .stage{position:relative;flex:1;min-height:200px;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  video{width:100%;height:100%;object-fit:contain;background:#000}
+  .badge{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.6);padding:5px 10px;border-radius:99px;font-weight:600;font-size:13px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ink2)}
+  .dot.ok{background:var(--ok);box-shadow:0 0 0 3px rgba(60,207,122,.25)}
+  .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+  .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;background:rgba(242,179,61,.92);color:#211800;padding:7px 12px;border-radius:8px;font-weight:600;font-size:13px;max-width:92%;text-align:center}
+  .hint[hidden]{display:none}
+  .start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:rgba(20,23,28,.94)}
+  .start[hidden]{display:none}
+  .start p{color:var(--ink2);margin:0;max-width:30rem}
+  button.big{background:var(--acc);color:#fff;border:0;border-radius:var(--r);padding:16px 28px;font:700 18px var(--ui);min-width:220px}
+  button.big:disabled{opacity:.5}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel)}
+  .bar button,.bar select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:600 14px var(--ui)}
+  .bar button.on{background:var(--warn);color:#211800;border-color:var(--warn)}
+  .bar button.stop{border-color:var(--bad);color:var(--bad)}
+  .bar label{display:flex;align-items:center;gap:6px;color:var(--ink2);font-size:13px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+  .stats div{background:var(--panel);padding:7px 8px}
+  .stats span{display:block;color:var(--ink2);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .stats b{font:600 15px var(--num)}
+  details{padding:10px 12px;color:var(--ink2);border-top:1px solid var(--line)}
+  details summary{color:var(--ink);font-weight:600;cursor:pointer}
+  details li{margin:4px 0}
+  .msg{padding:8px 12px;font-size:13px;color:var(--ink2);min-height:1.4em}
+  .msg.bad{color:var(--bad)}
+  .dim{position:fixed;inset:0;background:#000;z-index:9;display:flex;align-items:flex-end;justify-content:center;padding:30px;color:#444;font-size:13px}
+  .dim[hidden]{display:none}
+  @media (orientation:landscape) and (max-height:520px){
+    main{flex-direction:row} .stage{min-height:0} .side{width:300px;overflow:auto;display:flex;flex-direction:column}
+    .stats{grid-template-columns:repeat(2,1fr)} header{padding:6px 12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <b>AI RADAR</b><span class="cam" id="camLbl"></span>
+  <span class="langs"><button data-l="lv">LV</button> <button data-l="ru">RU</button> <button data-l="en">EN</button></span>
+</header>
+<main>
+  <div class="stage">
+    <video id="v" playsinline muted autoplay></video>
+    <div class="badge"><span class="dot" id="dot"></span><span id="state"></span></div>
+    <div class="hint" id="rotHint" hidden data-t="rotate"></div>
+    <div class="start" id="startBox">
+      <p data-t="intro"></p>
+      <button class="big" id="startBtn" data-t="start"></button>
+      <p id="startErr" class="msg bad"></p>
+    </div>
+  </div>
+  <div class="side">
+    <div class="bar">
+      <button id="stopBtn" class="stop" data-t="stop" disabled></button>
+      <button id="torchBtn" data-t="torch" hidden></button>
+      <button id="dimBtn" data-t="dim"></button>
+      <label><span data-t="res"></span>
+        <select id="resSel"><option value="1280x720">720p</option><option value="1920x1080" selected>1080p</option><option value="2560x1440">1440p</option></select></label>
+      <label><span data-t="fps"></span>
+        <select id="fpsSel"><option>10</option><option>15</option><option selected>20</option><option>25</option><option>30</option></select></label>
+    </div>
+    <div class="stats">
+      <div><span data-t="sFps"></span><b id="sFps">–</b></div>
+      <div><span data-t="sSrv"></span><b id="sSrv">–</b></div>
+      <div><span data-t="sKbps"></span><b id="sKbps">–</b></div>
+      <div><span data-t="sQ"></span><b id="sQ">–</b></div>
+      <div><span data-t="sRtt"></span><b id="sRtt">–</b></div>
+      <div><span data-t="sDelay"></span><b id="sDelay">–</b></div>
+      <div><span data-t="sDrop"></span><b id="sDrop">–</b></div>
+      <div><span data-t="sRes"></span><b id="sRes">–</b></div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <details>
+      <summary data-t="tipsT"></summary>
+      <ul><li data-t="tip1"></li><li data-t="tip2"></li><li data-t="tip3"></li><li data-t="tip4"></li><li data-t="tip5"></li></ul>
+    </details>
+  </div>
+</main>
+<div class="dim" id="dim" hidden data-t="undim"></div>
+<script>
+(function () {
+  "use strict";
+  var T = {
+    lv: {intro: "Šis telefons kļūs par AI RADAR kameru. Atļaujiet piekļuvi kamerai. Attēls tiek sūtīts tikai uz jūsu AI RADAR serveri lokālajā tīklā.",
+      start: "Sākt translāciju", stop: "Apturēt", torch: "Lukturis", dim: "Aptumšot ekrānu", undim: "Pieskarieties, lai atgrieztu attēlu",
+      res: "Izšķirtspēja", fps: "Kadri/s", sFps: "Sūta k/s", sSrv: "Serveris k/s", sKbps: "kbit/s", sQ: "Kvalitāte",
+      sRtt: "RTT ms", sDelay: "Aizkave ms", sDrop: "Izmesti", sRes: "Attēls",
+      idle: "Gaida", connecting: "Savienojas…", live: "Tiešraide", reconnecting: "Atjauno savienojumu…", stopped: "Apturēts",
+      rotate: "Pagrieziet telefonu horizontāli – ceļš ietilps platāk",
+      tipsT: "Padomi precīzam mērījumam",
+      tip1: "Nostipriniet telefonu statīvā vai turētājā – kustīga kamera sabojā ātruma mērījumu.",
+      tip2: "Turiet telefonu horizontāli; ceļam jābūt redzamam vismaz 20–30 m garumā.",
+      tip3: "Pieslēdziet lādētāju – translācija patērē daudz enerģijas.",
+      tip4: "Neaizveriet šo lapu un neslēdziet ekrānu; lietojiet “Aptumšot ekrānu”.",
+      tip5: "Telefonam un serverim jābūt vienā Wi-Fi tīklā. Brīdinājumu par sertifikātu apstipriniet vienreiz.",
+      errNoKey: "Saitē trūkst savienošanas atslēgas. Noskenējiet QR kodu no AI RADAR vedņa vēlreiz.",
+      errSecure: "Kamera pieejama tikai caur HTTPS. Atveriet saiti, kas sākas ar https://",
+      errCam: "Kamerai nav piekļuves: ", errAuth: "Atslēga nav derīga vai beigusies. Ģenerējiet jaunu QR kodu.",
+      replaced: "Šai kamerai pieslēdzās cita ierīce – šī translācija apturēta.", noConsumer: "Serveris saņem attēlu (kamera vēl nav saglabāta vai palaista)."},
+    ru: {intro: "Этот телефон станет камерой AI RADAR. Разрешите доступ к камере. Изображение передаётся только на ваш сервер AI RADAR в локальной сети.",
+      start: "Начать трансляцию", stop: "Остановить", torch: "Фонарик", dim: "Затемнить экран", undim: "Коснитесь, чтобы вернуть изображение",
+      res: "Разрешение", fps: "Кадр/с", sFps: "Отпр. к/с", sSrv: "Сервер к/с", sKbps: "кбит/с", sQ: "Качество",
+      sRtt: "RTT мс", sDelay: "Задержка мс", sDrop: "Отброшено", sRes: "Кадр",
+      idle: "Ожидание", connecting: "Подключение…", live: "В эфире", reconnecting: "Переподключение…", stopped: "Остановлено",
+      rotate: "Поверните телефон горизонтально – в кадр поместится больше дороги",
+      tipsT: "Советы для точного измерения",
+      tip1: "Закрепите телефон на штативе или держателе – движущаяся камера портит измерение скорости.",
+      tip2: "Держите телефон горизонтально; дорога должна быть видна минимум на 20–30 м.",
+      tip3: "Подключите зарядку – трансляция расходует много энергии.",
+      tip4: "Не закрывайте страницу и не выключайте экран; используйте «Затемнить экран».",
+      tip5: "Телефон и сервер должны быть в одной сети Wi-Fi. Предупреждение о сертификате подтвердите один раз.",
+      errNoKey: "В ссылке нет ключа сопряжения. Отсканируйте QR-код из мастера AI RADAR ещё раз.",
+      errSecure: "Камера доступна только по HTTPS. Откройте ссылку, начинающуюся с https://",
+      errCam: "Нет доступа к камере: ", errAuth: "Ключ недействителен или истёк. Создайте новый QR-код.",
+      replaced: "К этой камере подключилось другое устройство – трансляция остановлена.", noConsumer: "Сервер получает изображение (камера ещё не сохранена или не запущена)."},
+    en: {intro: "This phone will become an AI RADAR camera. Allow camera access. Video is sent only to your AI RADAR server on the local network.",
+      start: "Start streaming", stop: "Stop", torch: "Torch", dim: "Dim screen", undim: "Tap to show the picture again",
+      res: "Resolution", fps: "Frames/s", sFps: "Sent fps", sSrv: "Server fps", sKbps: "kbit/s", sQ: "Quality",
+      sRtt: "RTT ms", sDelay: "Delay ms", sDrop: "Dropped", sRes: "Frame",
+      idle: "Idle", connecting: "Connecting…", live: "Live", reconnecting: "Reconnecting…", stopped: "Stopped",
+      rotate: "Turn the phone sideways – more of the road fits in the frame",
+      tipsT: "Tips for accurate measurement",
+      tip1: "Mount the phone on a tripod or holder – a moving camera ruins speed measurement.",
+      tip2: "Hold the phone in landscape; at least 20–30 m of road should be visible.",
+      tip3: "Plug in a charger – streaming uses a lot of power.",
+      tip4: "Keep this page open and the screen on; use “Dim screen”.",
+      tip5: "Phone and server must be on the same Wi-Fi. Accept the certificate warning once.",
+      errNoKey: "The link has no pairing key. Scan the QR code from the AI RADAR wizard again.",
+      errSecure: "The camera works only over HTTPS. Open the link that starts with https://",
+      errCam: "No camera access: ", errAuth: "The key is invalid or expired. Generate a new QR code.",
+      replaced: "Another device connected to this camera – this stream was stopped.", noConsumer: "The server receives video (camera not saved or started yet)."}
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = "lv";
+  try { lang = localStorage.getItem("ingest_lang") || ""; } catch (e) { lang = ""; }
+  if (!T[lang]) { var nl = (navigator.language || "lv").slice(0, 2); lang = T[nl] ? nl : (nl === "uk" || nl === "be" ? "ru" : "lv"); }
+  function t(k) { return (T[lang] && T[lang][k]) || T.en[k] || k; }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = t(el.getAttribute("data-t")); });
+    document.querySelectorAll(".langs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-l") === lang); });
+    setState(state);
+  }
+  document.querySelectorAll(".langs button").forEach(function (b) {
+    b.onclick = function () { lang = b.getAttribute("data-l"); try { localStorage.setItem("ingest_lang", lang); } catch (e) {} applyLang(); };
+  });
+
+  // ---- parametri: kamera no vaicājuma, atslēga no fragmenta (#k=) – fragments netiek sūtīts serverim
+  var qs = new URLSearchParams(location.search);
+  var cam = (qs.get("cam") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  var frag = new URLSearchParams(location.hash.replace(/^#/, ""));
+  var key = frag.get("k") || qs.get("key") || "";   // ?key= – saderībai ar vecākām saitēm
+  try {
+    if (key) sessionStorage.setItem("ingest_key_" + cam, key); else key = sessionStorage.getItem("ingest_key_" + cam) || "";
+  } catch (e) {}
+  if (location.hash || qs.has("key")) { qs.delete("key"); var q2 = qs.toString(); history.replaceState(null, "", location.pathname + (q2 ? "?" + q2 : "")); }
+  $("camLbl").textContent = cam ? "· " + cam : "";
+
+  var video = $("v"), stream = null, track = null, ws = null, running = false, state = "idle";
+  var canvas = document.createElement("canvas"), ctx2d = canvas.getContext("2d", {alpha: false});
+  var quality = 0.8, targetFps = 20, lastSent = 0, encoding = false, backoff = 500, wakeLock = null, torchOn = false;
+  var sentTimes = [], sentBytes = [], pingT = null, retryT = null, frameReq = null;
+
+  function setState(s, cls) {
+    state = s;
+    $("state").textContent = t(s);
+    $("dot").className = "dot " + (cls || (s === "live" ? "ok" : s === "reconnecting" || s === "connecting" ? "warn" : ""));
+  }
+  function msg(text, bad) { $("msg").textContent = text || ""; $("msg").className = "msg" + (bad ? " bad" : ""); }
+
+  function checkRotation() {
+    var portrait = window.innerHeight > window.innerWidth;
+    $("rotHint").hidden = !(running && portrait);
+  }
+  window.addEventListener("resize", checkRotation);
+
+  async function requestWake() {
+    try { if ("wakeLock" in navigator && running) { wakeLock = await navigator.wakeLock.request("screen"); } } catch (e) { /* nav atbalsta */ }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && running) { requestWake(); if (!ws || ws.readyState > 1) connect(); }
+  });
+
+  async function openCamera() {
+    var r = $("resSel").value.split("x").map(Number);
+    if (stream) stream.getTracks().forEach(function (tr) { tr.stop(); });
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {
+      facingMode: {ideal: "environment"}, width: {ideal: r[0]}, height: {ideal: r[1]}, frameRate: {ideal: Math.max(targetFps, 24)}}});
+    track = stream.getVideoTracks()[0];
+    video.srcObject = stream;
+    await video.play().catch(function () {});
+    var caps = track.getCapabilities ? track.getCapabilities() : {};
+    $("torchBtn").hidden = !caps.torch;
+    try { if (caps.focusMode && caps.focusMode.indexOf("continuous") >= 0) await track.applyConstraints({advanced: [{focusMode: "continuous"}]}); } catch (e) {}
+    var s = track.getSettings();
+    $("sRes").textContent = (s.width || video.videoWidth) + "×" + (s.height || video.videoHeight);
+  }
+
+  function connect() {
+    if (!running) return;
+    clearTimeout(retryT);
+    setState(ws ? "reconnecting" : "connecting");
+    var url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/ingest/" + encodeURIComponent(cam);
+    var sock = new WebSocket(url);
+    sock.binaryType = "arraybuffer";
+    ws = sock;
+    sock.onopen = function () {
+      var s = track ? track.getSettings() : {};
+      sock.send(JSON.stringify({type: "hello", key: key, w: s.width || video.videoWidth, h: s.height || video.videoHeight,
+        fps: targetFps, ua: navigator.userAgent.slice(0, 160), label: track ? track.label : ""}));
+    };
+    sock.onmessage = function (ev) {
+      var d; try { d = JSON.parse(ev.data); } catch (e) { return; }
+      if (d.type === "welcome") { backoff = 500; setState("live"); msg(""); }
+      else if (d.type === "ack") {
+        $("sSrv").textContent = (d.fps || 0).toFixed(1);
+        $("sDelay").textContent = Math.round(d.delay_ms || 0);
+        $("sDrop").textContent = d.dropped || 0;
+        msg(d.consumer ? "" : t("noConsumer"));
+      } else if (d.type === "pong" && typeof d.t === "number") {
+        var rtt = performance.now() - d.t;
+        $("sRtt").textContent = Math.round(rtt);
+        if (sock.readyState === 1) sock.send(JSON.stringify({type: "rtt", ms: rtt}));
+      } else if (d.type === "replaced") { msg(t("replaced"), true); stop(); }
+      else if (d.type === "error" && d.code === "auth") { msg(t("errAuth"), true); stop(); }
+    };
+    sock.onclose = function (ev) {
+      if (ws !== sock) return;
+      if (ev.code === 4401 || ev.code === 4429) { msg(t("errAuth"), true); stop(); return; }
+      if (ev.code === 4000) { stop(); return; }
+      if (!running) return;
+      setState("reconnecting", "bad");
+      retryT = setTimeout(connect, backoff);
+      backoff = Math.min(backoff * 2, 10000);
+    };
+    sock.onerror = function () {};
+  }
+
+  function nowAbs(t) { return performance.timeOrigin + t; }
+
+  function sendFrame(captureRel) {
+    if (!running || !ws || ws.readyState !== 1 || encoding || !video.videoWidth) return;
+    var interval = 1000 / targetFps, now = performance.now();
+    if (now - lastSent < interval * 0.9) return;
+    // pretspiediens: ja tīkls nepaspēj, izlaižam kadru un samazinām kvalitāti
+    var budget = Math.max(60000, (sentBytes.length ? sentBytes[sentBytes.length - 1] : 100000) * 1.5);
+    if (ws.bufferedAmount > budget) { quality = Math.max(0.35, quality - 0.05); return; }
+    if (ws.bufferedAmount === 0 && quality < 0.85) quality = Math.min(0.85, quality + 0.01);
+    lastSent = now;
+    var w = video.videoWidth, h = video.videoHeight;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx2d.drawImage(video, 0, 0, w, h);
+    var tsAbs = nowAbs(captureRel);
+    encoding = true;
+    canvas.toBlob(function (blob) {
+      encoding = false;
+      if (!blob || !ws || ws.readyState !== 1) return;
+      blob.arrayBuffer().then(function (buf) {
+        var out = new Uint8Array(8 + buf.byteLength);
+        new DataView(out.buffer).setFloat64(0, tsAbs, true);
+        out.set(new Uint8Array(buf), 8);
+        if (ws && ws.readyState === 1) {
+          ws.send(out.buffer);
+          var n = performance.now();
+          sentTimes.push(n); sentBytes.push(out.byteLength);
+          while (sentTimes.length && n - sentTimes[0] > 2000) { sentTimes.shift(); sentBytes.shift(); }
+        }
+      });
+    }, "image/jpeg", quality);
+  }
+
+  function loop() {
+    if (!running) return;
+    if (video.requestVideoFrameCallback) {
+      frameReq = video.requestVideoFrameCallback(function (now, meta) {
+        // captureTime: kad sensors uzņēma kadru (Chrome); citādi tuvākais pieejamais laiks
+        var c = (meta && (meta.captureTime || meta.receiveTime)) || (meta && meta.expectedDisplayTime) || now;
+        if (c > performance.now() + 50 || c < performance.now() - 2000) c = now;
+        sendFrame(c);
+        loop();
+      });
+    } else {
+      frameReq = setTimeout(function () { sendFrame(performance.now()); loop(); }, Math.max(5, 1000 / (targetFps * 2)));
+    }
+  }
+
+  function updateStats() {
+    if (!running) return;
+    var n = sentTimes.length;
+    var span = n > 1 ? (sentTimes[n - 1] - sentTimes[0]) / 1000 : 0;
+    $("sFps").textContent = span > 0 ? ((n - 1) / span).toFixed(1) : "0";
+    var bytes = sentBytes.reduce(function (a, b) { return a + b; }, 0);
+    $("sKbps").textContent = span > 0 ? Math.round(bytes * 8 / 1000 / Math.max(span, 1)) : "0";
+    $("sQ").textContent = Math.round(quality * 100) + "%";
+    if (track) { var s = track.getSettings(); $("sRes").textContent = (s.width || video.videoWidth) + "×" + (s.height || video.videoHeight); }
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({type: "ping", t: performance.now()}));
+    checkRotation();
+  }
+
+  async function start() {
+    $("startErr").textContent = "";
+    if (!cam || !key) { $("startErr").textContent = t("errNoKey"); return; }
+    if (!window.isSecureContext || !navigator.mediaDevices) { $("startErr").textContent = t("errSecure"); return; }
+    $("startBtn").disabled = true;
+    try {
+      targetFps = Number($("fpsSel").value) || 20;
+      await openCamera();
+    } catch (e) {
+      $("startErr").textContent = t("errCam") + (e && e.name ? e.name : e);
+      $("startBtn").disabled = false;
+      return;
+    }
+    running = true;
+    $("startBox").hidden = true;
+    $("stopBtn").disabled = false;
+    requestWake();
+    connect();
+    loop();
+    clearInterval(pingT);
+    pingT = setInterval(updateStats, 1000);
+    checkRotation();
+  }
+
+  function stop() {
+    running = false;
+    clearInterval(pingT); clearTimeout(retryT);
+    if (frameReq && video.cancelVideoFrameCallback) { try { video.cancelVideoFrameCallback(frameReq); } catch (e) {} }
+    var s = ws; ws = null;
+    if (s) { try { s.close(1000); } catch (e) {} }
+    if (stream) stream.getTracks().forEach(function (tr) { tr.stop(); });
+    stream = null; track = null;
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+    setState("stopped");
+    $("startBox").hidden = false;
+    $("startBtn").disabled = false;
+    $("stopBtn").disabled = true;
+    $("rotHint").hidden = true;
+  }
+
+  $("startBtn").onclick = start;
+  $("stopBtn").onclick = stop;
+  $("fpsSel").onchange = function () { targetFps = Number(this.value) || 20; if (ws && ws.readyState === 1) ws.send(JSON.stringify({type: "info", fps: targetFps})); };
+  $("resSel").onchange = function () { if (running) openCamera().catch(function (e) { msg(t("errCam") + e.name, true); }); };
+  $("torchBtn").onclick = async function () {
+    if (!track) return;
+    try { torchOn = !torchOn; await track.applyConstraints({advanced: [{torch: torchOn}]}); this.classList.toggle("on", torchOn); }
+    catch (e) { torchOn = false; this.classList.remove("on"); }
+  };
+  $("dimBtn").onclick = function () { $("dim").hidden = false; };
+  $("dim").onclick = function () { this.hidden = true; };
+  window.addEventListener("pagehide", function () { if (ws) try { ws.close(1000); } catch (e) {} });
+
+  applyLang();
+  setState("idle");
+  if (!cam || !key) $("startErr").textContent = t("errNoKey");
+})();
+</script>
+</body>
+</html>

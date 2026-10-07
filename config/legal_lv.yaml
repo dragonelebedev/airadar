@@ -1,0 +1,272 @@
+# Latvijas Republikas tiesiskais regulējums, ko izmanto AI RADAR.
+#
+# Verifikācijas statuss (lauks `verification` katram ierakstam):
+#   primary    – salīdzināts ar konsolidēto tekstu likumi.lv (oficiālais avots) → `verified: true`
+#   secondary-verbatim – salīdzināts ar normas tekstu, kas burtiski pārpublicēts sekundārā avotā
+#                (punkta numurs + teksts sakrīt; vairāki neatkarīgi avoti) → `verified: true`, bet
+#                juristam jāapstiprina pret likumi.lv
+#   secondary  – summa/punkti salīdzināti ar sekundāro tabulu, kas norāda precīzu panta daļu,
+#                bet ne normas tekstu → `verified: false`
+#   unverified – nav pārbaudīts → `verified: false`
+#
+# 2026-10-02 likumi.lv, vestnesis.lv un lvportals.lv no izstrādes vides nebija sasniedzami
+# (TLS savienojums atiestatīts; tīkls AS9009, arī web.archive.org atbildēja 429). Tādēļ neviens
+# naudas sods šeit NAV atzīmēts `verified: true`. Pirms ražošanas juridiskajam departamentam
+# katrs ieraksts jāsalīdzina ar likumi.lv un jāpārslēdz uz `verification: primary`.
+# Ieraksti ar `verified: false` sistēma UI un pierādījumu PDF atzīmē kā "Juridiski jāpārbauda".
+
+meta:
+  jurisdiction: LV
+  timezone: Europe/Riga
+  currency: EUR
+  nsv_eur: 5                      # 1 naudas soda vienība = 5 EUR (Administratīvās atbildības likums)
+  revision: "2026-10-02"
+  checked: "2026-10-02"
+  primary_access: "likumi.lv nebija sasniedzams 2026-10-02 – primārā salīdzināšana jāveic juristam"
+  sources:
+    CSL:
+      title: "Ceļu satiksmes likums (IX nodaļa \"Administratīvie pārkāpumi ceļu satiksmē un kompetence administratīvo pārkāpumu procesā\")"
+      url: "https://likumi.lv/ta/id/45467-celu-satiksmes-likums"
+    CSN:
+      title: "Ministru kabineta 2015. gada 2. jūnija noteikumi Nr. 571 \"Ceļu satiksmes noteikumi\""
+      url: "https://likumi.lv/ta/id/274865-celu-satiksmes-noteikumi"
+    AAL:
+      title: "Administratīvās atbildības likums"
+      url: "https://likumi.lv/ta/id/303007-administrativas-atbildibas-likums"
+    MK200:
+      title: "MK 2014. gada 15. aprīļa noteikumi Nr. 200 \"Tehnisko līdzekļu (fotoiekārtu vai videoiekārtu) izmantošanas kārtība\""
+      url: "https://likumi.lv/ta/id/266092"
+      note: "URL id jāpārbauda; atsauce no csdd.lv lapas \"Stacionārie fotoradari\""
+    OCTA:
+      title: "Sauszemes transportlīdzekļu īpašnieku civiltiesiskās atbildības obligātās apdrošināšanas likums"
+      url: "https://likumi.lv/ta/id/88392"
+      note: "URL id jāpārbauda; sodi par OCTA neesamību – CSL 71. pants"
+    PDAK:
+      title: "Likums \"Par fizisko personu datu apstrādi kriminālprocesā un administratīvā pārkāpuma procesā\" (Direktīvas (ES) 2016/680 pārņemšana)"
+      url: "https://likumi.lv/ta/id/308278"
+    MERIJUMI:
+      title: "Likums \"Par mērījumu vienotību\" (grozījumi 22.02.2024, spēkā no 20.03.2024)"
+      url: "https://likumi.lv/ta/id/42562-par-merijumu-vienotibu"
+    parkapums:
+      title: "parkapums.lv – CSN pārkāpumu naudas sodu tabula ar CSL panta daļu kodiem (sekundārs avots)"
+      url: "https://www.parkapums.lv/lv/informacija/atrums"
+      updated: "2025-03-09"
+      retrieved: "2026-10-02"
+    csn_text:
+      title: "CSN 99.–106. punkta teksts (pārpublicēts: gross.lv CSN teorija; autokris.lv 2024-01-30 par 101. punkta grozījumiem; LSM 16.01.2024)"
+      url: "https://www.gross.lv/teorija/brauksanas-atrums-distance-un-intervals"
+      retrieved: "2026-10-02"
+    csdd_fotoradari:
+      title: "CSDD: Stacionārie fotoradari – CSL 43.7 panta 1. daļa (deleģēšana), MK 15.04.2014. not. Nr. 200, likums \"Par mērījumu vienotību\""
+      url: "https://www.csdd.lv/celu-satiksme/stacionarie-fotoradari/"
+      retrieved: "2026-10-02"
+
+# Mērīšanas kļūdas atskaitījums (par labu vadītājam).
+# ±3 km/h līdz 100 km/h, ±3 % virs 100 km/h – atbilst OIML R 91 pieļaujamajai kļūdai ekspluatācijā
+# (pieņēmums; konkrētās ierīces pieļaujamo kļūdu nosaka tipa apstiprinājums / verificēšanas
+# sertifikāts saskaņā ar likumu "Par mērījumu vienotību").
+measurement_error:
+  below_100_kmh: 3        # km/h
+  above_100_pct: 3        # %
+  sigma_k: 2              # papildus atskaita k·σ statistisko nenoteiktību (AI RADAR politika)
+  rounding: floor         # inkriminējamo ātrumu noapaļo uz leju
+  verified: false
+  verification: unverified
+  note: "Ierīces pieļaujamā kļūda jāņem no LNMC tipa apstiprinājuma / verificēšanas sertifikāta"
+
+# Pārsniegums līdz 10 km/h – tikai brīdinājums (CSL 55. panta 1. daļa; >7,5 t – brīdinājums vai
+# 2 NSV, 2. daļa). Automātiski lēmumi sākas no 11 km/h (AI RADAR politika, nevis likuma prasība).
+enforcement_min_excess_kmh: 11
+
+# Pārkāpumi, kas fiksēti ar tehniskajiem līdzekļiem, neapturot transportlīdzekli (CSL 43.6 pants):
+# atbild transportlīdzekļa īpašnieks (turētājs) no Transportlīdzekļu un to vadītāju valsts reģistra;
+# piemēro attiecīgajam pārkāpumam paredzēto MINIMĀLO naudas sodu; pārkāpumu uzskaites punktus
+# nepiešķir; tiesību atņemšanu nepiemēro (vadītājs nav identificēts). Īpašnieks var norādīt
+# faktisko vadītāju (CSL 20. panta 5. daļa – pienākums sniegt ziņas). Par ziņu nesniegšanu par
+# tiesisko lietotāju – CSL 51. panta 8. daļa (14–140 NSV).
+owner_liability:
+  use_min_fine: true
+  assign_points: false
+  apply_ban: false
+  legal_ref: "CSL 43.6 pants"
+  verified: false
+  verification: secondary
+  sources: ["CSL", "csdd_fotoradari"]
+  note: "Minimālais sods un punktu nepiešķiršana apstiprināti vairākos sekundāros avotos (csdd.lv, LV portāls 2018); 43.6 panta teksts jāsalīdzina ar likumi.lv"
+
+# Ja pilnā masa nav zināma (nav reģistra datu):
+#   class      – izmanto izsaucēja norādīto klasi ("truck"/"bus" → smagie), sankcijai pievieno
+#                piezīmi, ka pirms lēmuma jāpārbauda reģistra masa (saderīgs ar vision/attributes)
+#   favourable – vienmēr vadītājam labvēlīgākā (vieglo TL) tabula un ierobežojums, izņemot autobusus
+unknown_mass_policy: class
+
+# Atļautais ātrums (CSN), km/h
+speed_limits:
+  verified: true
+  verification: secondary-verbatim
+  sources: ["CSN", "csn_text"]
+  residential_zone: 20      # CSN 101. p.: dzīvojamās zonas, pagalmi, DUS un stāvvietu teritorijas
+  urban: 50                 # CSN 101. p.: apdzīvotās vietās (519./555. zīme)
+  rural_paved:              # CSN 101.1. un 101.2. apakšp. (redakcija ar MK 16.01.2024 grozījumiem)
+    light: 90               # motocikli, tricikli, kvadricikli, vieglie, kravas ≤ 7,5 t, autobusi
+    heavy: 90               # ar piekabi, kravas > 7,5 t (līdz 2024. gadam – 80 km/h)
+  rural_gravel:             # CSN 103.5. apakšp.: ceļi ar grants vai šķembu segumu
+    light: 80
+    heavy: 80
+  motorway:                 # CSN 103.4. apakšp.: ceļš ar 552. ceļa zīmi (automaģistrāle)
+    car: 120                # vieglie automobiļi
+    car_winter: 110
+    light: 120              # motocikli, tricikli, kvadricikli, kravas ≤ 7,5 t
+    light_winter: 100
+    bus: 110
+    bus_winter: 100
+    heavy: 90               # kravas > 7,5 t un ar piekabi – 103.4. nav minēti → 101.2. apakšp.
+    winter_from: "12-01"    # "laikposmā no 1. decembra līdz 1. martam"
+    winter_to: "02-29"      # 1. marts – vasaras režīms ("līdz 1. martam" nav viennozīmīgs → par labu vadītājam)
+  moped: 45                 # CSN 103.6. apakšp.
+  heavy_mass_kg: 7500       # CSN 101.2. / 103.4.: robeža 7,5 t
+  # Zīmēs norādītais ātrums (CSN 102. p.) attiecas uz visiem TL, ja nav papildzīmes; kameras
+  # zonā `posted_heavy` norāda tikai tad, ja ir papildzīme smagajiem TL.
+  # Sezonālie ierobežojumi – tikai uz ceļiem ar attiecīgām (sezonālām) ceļa zīmēm
+  seasonal:
+    - name: "Vasaras režīms 100 km/h (sezonālas zīmes)"
+      value: 100
+      from: "03-01"
+      to: "11-30"
+    - name: "Automaģistrāle (552. zīme), vieglie: ziemas režīms"
+      value: 110
+      from: "12-01"
+      to: "02-29"
+
+# Ātruma pārsniegšanas sodi – CSL 55. pants. Joslas: [no, līdz] km/h pārsnieguma (ieskaitot).
+# fine: [min, max] EUR; points: pārkāpumu uzskaites punkti; ban_months: [min, max] tiesību atņemšana.
+# "light" – mopēdi, motocikli, tricikli, kvadricikli, vieglie, kravas ≤ 7,5 t;
+# "heavy" – automobiļi ar piekabi, kravas > 7,5 t, autobusi, traktori.
+# "urban" – apdzīvota vieta (519./555. zīme) vai dzīvojamā zona (533. zīme).
+# ref: CSL 55. panta daļa; verification: secondary (parkapums.lv, atjaunots 09.03.2025).
+speeding_fines:
+  light_rural:
+    - {band: [11, 20], fine: [20, 20],     points: 0, warning_possible: true, ref: "55(3)", nsv: [4, 4], verified: false, verification: secondary}
+    - {band: [21, 30], fine: [40, 40],     points: 1, ref: "55(7)",  nsv: [8, 8],     verified: false, verification: secondary}
+    - {band: [31, 40], fine: [80, 80],     points: 2, ref: "55(11)", nsv: [16, 16],   verified: false, verification: secondary}
+    - {band: [41, 50], fine: [160, 220],   points: 3, ref: "55(15)", nsv: [32, 44],   verified: false, verification: secondary}
+    - {band: [51, 60], fine: [240, 320],   points: 4, ban_months: [3, 3],   ref: "55(19)", nsv: [48, 64],   verified: false, verification: secondary}
+    - {band: [61, 70], fine: [720, 960],   points: 5, ban_months: [9, 9],   ref: "55(23)", nsv: [144, 192], verified: false, verification: secondary}
+    - {band: [71, 999], fine: [1400, 2000], points: 5, ban_months: [12, 36], ref: "55(26.1)", nsv: [280, 400], verified: false, verification: secondary}
+  light_urban:
+    - {band: [11, 20], fine: [40, 40],     points: 0, warning_possible: true, ref: "55(4)", nsv: [8, 8], verified: false, verification: secondary}
+    - {band: [21, 30], fine: [80, 80],     points: 1, ref: "55(8)",  nsv: [16, 16],   verified: false, verification: secondary}
+    - {band: [31, 40], fine: [160, 160],   points: 2, ref: "55(12)", nsv: [32, 32],   verified: false, verification: secondary}
+    - {band: [41, 50], fine: [240, 320],   points: 3, ref: "55(16)", nsv: [48, 64],   verified: false, verification: secondary}
+    - {band: [51, 60], fine: [360, 460],   points: 4, ban_months: [6, 6],   ref: "55(20)", nsv: [72, 92],   verified: false, verification: secondary}
+    - {band: [61, 70], fine: [1040, 1400], points: 5, ban_months: [9, 12],  ref: "55(24)", nsv: [208, 280], verified: false, verification: secondary}
+    - {band: [71, 999], fine: [1400, 2000], points: 5, ban_months: [12, 36], ref: "55(26.1)", nsv: [280, 400], verified: false, verification: secondary}
+  heavy_rural:
+    - {band: [11, 20], fine: [40, 40],     points: 0, warning_possible: true, ref: "55(5)", nsv: [8, 8], verified: false, verification: secondary}
+    - {band: [21, 30], fine: [80, 80],     points: 1, ref: "55(9)",  nsv: [16, 16],   verified: false, verification: secondary}
+    - {band: [31, 40], fine: [160, 160],   points: 2, ref: "55(13)", nsv: [32, 32],   verified: false, verification: secondary}
+    - {band: [41, 50], fine: [320, 440],   points: 3, ref: "55(17)", nsv: [64, 88],   verified: false, verification: secondary}
+    - {band: [51, 60], fine: [480, 640],   points: 4, ban_months: [6, 6],   ref: "55(21)", nsv: [96, 128],  verified: false, verification: secondary}
+    - {band: [61, 70], fine: [720, 960],   points: 5, ban_months: [12, 18], ref: "55(25)", nsv: [144, 192], verified: false, verification: secondary}
+    - {band: [71, 999], fine: [1400, 2000], points: 5, ban_months: [12, 36], ref: "55(26.1)", nsv: [280, 400], verified: false, verification: secondary}
+  heavy_urban:
+    - {band: [11, 20], fine: [80, 80],     points: 0, ref: "55(6)",  nsv: [16, 16],   verified: false, verification: secondary}
+    - {band: [21, 30], fine: [160, 160],   points: 1, ref: "55(10)", nsv: [32, 32],   verified: false, verification: secondary}
+    - {band: [31, 40], fine: [320, 320],   points: 2, ref: "55(14)", nsv: [64, 64],   verified: false, verification: secondary}
+    - {band: [41, 50], fine: [480, 620],   points: 3, ref: "55(18)", nsv: [96, 124],  verified: false, verification: secondary}
+    - {band: [51, 60], fine: [700, 880],   points: 4, ban_months: [12, 12], ref: "55(22)", nsv: [140, 176], verified: false, verification: secondary}
+    - {band: [61, 70], fine: [1040, 1400], points: 5, ban_months: [12, 24], ref: "55(26)", nsv: [208, 280], verified: false, verification: secondary}
+    - {band: [71, 999], fine: [1400, 2000], points: 5, ban_months: [12, 36], ref: "55(26.1)", nsv: [280, 400], verified: false, verification: secondary}
+
+# Citi kamerās fiksējami pārkāpumi.
+# liable: driver – sankcija paredzēta vadītājam (ar tehniskajiem līdzekļiem → īpašniekam minimums, CSL 43.6);
+#         owner  – sankcija pašam īpašniekam (turētājam).
+# camera_enforceable: yes | check – vai CSL 43.6 / MK not. Nr. 200 pieļauj fiksēšanu bez apturēšanas.
+other_fines:
+  red_light:
+    title: "Braukšana pie aizliedzoša luksofora signāla"
+    fine: [30, 140]
+    nsv: [6, 28]
+    points: 4
+    ref: "52(1)"
+    liable: driver
+    camera_enforceable: "yes"
+    verified: false
+    verification: secondary
+    note: "parkapums.lv kods 52.1.1 (iepriekš konfigurācijā 70–140 EUR, 3 punkti – laboja 2026-10-02)"
+  bus_lane:
+    title: "Braukšana pa joslu, kas paredzēta pasažieru sabiedriskajiem transportlīdzekļiem"
+    fine: [40, 40]
+    nsv: [8, 8]
+    points: 1
+    ref: "54(6)"
+    liable: driver
+    camera_enforceable: "yes"
+    verified: false
+    verification: secondary
+    note: "parkapums.lv kods 54.6 (iepriekš 30–60 EUR – laboja 2026-10-02)"
+  wrong_way:
+    title: "Braukšana pretējā virzienā pa vienvirziena ceļu (501., 503., 504. zīmes prasību neizpilde)"
+    fine: [55, 55]
+    nsv: [11, 11]
+    points: 2
+    ref: "77(2)"
+    liable: driver
+    camera_enforceable: "check"
+    verified: false
+    verification: secondary
+    note: "parkapums.lv kods 77.2.2. Iebraukšana pretējā virziena joslā ceļā ar ≥ 4 joslām – CSL 54(1), 8 NSV (40 EUR), 1 punkts. Iepriekš 140–280 EUR – laboja 2026-10-02"
+  safe_distance:
+    title: "Drošas distances neievērošana"
+    fine: [25, 140]
+    nsv: [5, 28]
+    points: 0
+    warning_possible: true
+    ref: "55(27.1)"
+    liable: driver
+    camera_enforceable: "check"
+    verified: false
+    verification: secondary
+    note: "parkapums.lv kods 55.27.1; CSN 105.–106. p."
+  no_stopping:
+    title: "Apstāšanās 326. ceļa zīmes (\"Apstāties aizliegts\") darbības zonā"
+    fine: [30, 30]
+    nsv: [6, 6]
+    points: 0
+    warning_possible: true
+    ref: "57(2)"
+    liable: driver
+    camera_enforceable: "yes"
+    verified: false
+    verification: secondary
+    note: "parkapums.lv kods 57.2.8 (brīdinājums vai 6 NSV). Apstāšanās/stāvēšanas pārkāpumus bez vadītāja klātbūtnes noformē CSL 43.2 kārtībā (pašvaldības policija). Iepriekš 30–60 EUR – laboja 2026-10-02"
+  no_insurance:
+    title: "Transportlīdzeklis izmantots ceļu satiksmē bez OCTA (īpašnieka atbildība)"
+    fine: [350, 650]
+    nsv: [70, 130]
+    points: 0
+    ref: "71(2.1)"
+    liable: owner
+    camera_enforceable: "check"
+    heavy_owner: {fine: [400, 700], nsv: [80, 140], mass_kg_over: 12000, ref: "71(2.1)",
+                  title: "Kravas automobilis vai autobuss (> 12 t) izmantots bez OCTA (īpašnieka atbildība)"}
+    driver: {fine: [85, 120], nsv: [17, 24], points: 2, ref: "71(2)"}
+    verified: false
+    verification: secondary
+    note: "parkapums.lv kodi 71.2.1.d3 / 71.2.1.d1; manapolise.lv (11.04.2024) burtiski: īpašniekam 'no septiņdesmit līdz simt trīsdesmit naudas soda vienībām', fotoradara gadījumā 350 EUR. Daļas numerācija jāprecizē likumi.lv. Iepriekš 70 EUR – laboja 2026-10-02"
+  no_inspection:
+    title: "Braukšana ar transportlīdzekli, kuram nav veikta valsts tehniskā apskate"
+    fine: [55, 120]
+    nsv: [11, 24]
+    points: 2
+    ref: "71(1)"
+    liable: driver
+    camera_enforceable: "check"
+    verified: false
+    verification: secondary
+    note: "parkapums.lv kods 71.1. Iepriekš 30 EUR – laboja 2026-10-02"
+
+# Sodu tabulām: smagie TL – pilnā masa > 7,5 t (CSL 55. pants); ātruma ierobežojumiem – arī 7,5 t
+# (CSN 101.2. un 103.4. apakšp. kopš 2024. gada grozījumiem; iepriekš konfigurācijā bija 3,5 t).
+heavy_fine_mass_kg: 7500
+heavy_speed_mass_kg: 7500

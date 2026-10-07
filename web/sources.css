@@ -1,0 +1,190 @@
+/* AI RADAR — kameras pievienošanas vednis (SourcesUI), dizains «Nakts maiņa» (brief 9.7).
+   Tikai app.css žetoni (--s1 … --ink, --line-strong, --sel, statusa kopas). Prefikss srcw-.
+   Dabiskais <dialog class="srcw"> ar showModal; vertikālais soļu rādītājs 240 px; forma līdz 640 px. */
+
+/* ---------------------------------------------------------------- dialogs */
+dialog.srcw { width: min(1040px, calc(100% - 32px)); height: min(760px, calc(100% - 48px)); max-width: none; max-height: none;
+  padding: 0; display: none; flex-direction: column; overflow: hidden;
+  background: var(--s1); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-2);
+  box-shadow: var(--shadow-pop); font: var(--t-body); }
+dialog.srcw[open] { display: flex; }
+dialog.srcw::backdrop { background: rgba(0,0,0,.5); }
+.srcw-head { display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 24px; border-bottom: 1px solid var(--line); flex: none; }
+.srcw-head h2 { margin: 0 auto 0 0; font: var(--t-h2); }
+.srcw-x { flex: none; }
+
+.srcw-main { display: grid; grid-template-columns: 240px minmax(0, 1fr); flex: 1; min-height: 0; }
+
+/* ---------------------------------------------------------------- soļu rādītājs (vertikāls) */
+.srcw-steps { border-right: 1px solid var(--line); background: var(--s1); padding: 16px 0; overflow: auto; }
+.srcw-steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.srcw-steps li { position: relative; }
+/* savienotājlīnija starp soļu apļiem */
+.srcw-steps li + li::before { content: ""; position: absolute; left: 33px; top: -10px; height: 20px; width: 2px; background: var(--line); }
+.srcw-step { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px 8px 21px;
+  border: 0; border-left: 3px solid transparent; background: transparent; color: var(--ink-2); text-align: start; cursor: pointer;
+  font: 500 15px/20px var(--font-head); }
+.srcw-step:hover:not([disabled]):not([aria-current]) { background: var(--s2); color: var(--ink); }
+.srcw-step[aria-current="step"] { background: var(--s2); border-left-color: var(--edge-mark); color: var(--ink); font-weight: 600; cursor: default; }
+.srcw-step[disabled] { color: var(--ink-3); cursor: default; background: transparent; }
+.srcw-step__mark { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--s1); color: var(--ink-2); font: 650 13px/1 var(--font-num); position: relative; z-index: 1; }
+.srcw-step[aria-current="step"] .srcw-step__mark { border: 2px solid var(--ink); background: var(--ink); color: var(--s1); }
+.srcw-step.is-done .srcw-step__mark { border: 0; background: var(--s1); }
+.srcw-step.is-done .srcw-step__mark .st { width: 22px; height: 22px; }
+.srcw-step[disabled] .srcw-step__mark { color: var(--ink-3); }
+.srcw-step__label { min-width: 0; }
+
+/* ---------------------------------------------------------------- satura rūts */
+.srcw-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.srcw-stepname { font: var(--t-h3); padding: 20px 24px 0; flex: none; }
+.srcw-stepname:focus, .srcw-stepname:focus-visible { outline: none; box-shadow: none; }
+.srcw-body { padding: 16px 24px 24px; overflow: auto; flex: 1; min-height: 0; }
+.srcw-foot { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--line); flex: none; flex-wrap: wrap; }
+.srcw-msg { margin-right: auto; display: inline-flex; align-items: flex-start; gap: 8px; color: var(--ink-2); font: var(--t-small); min-height: 18px; min-width: 0; }
+.srcw-msg .st { margin-top: 3px; }
+.srcw-msg.srcw-good { color: var(--ink); }
+.srcw-msg.srcw-bad { color: var(--crit-text); font-weight: 600; }
+
+/* ---------------------------------------------------------------- 1. solis: tipu radiokartītes */
+.srcw-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.srcw-type { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 12px; row-gap: 4px;
+  text-align: start; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--s1);
+  color: var(--ink); cursor: pointer; font: inherit; transition: background-color var(--dur-1) var(--ease); }
+.srcw-type:hover { background: var(--s2); }
+.srcw-type.srcw-sel { border: 2px solid var(--sel); background: var(--sel-bg); padding: 13px; }
+.srcw-ico { grid-row: 1 / span 3; width: 40px; height: 40px; border-radius: var(--r-2); display: grid; place-items: center;
+  background: var(--s2); color: var(--ink); }
+.srcw-type.srcw-sel .srcw-ico { background: var(--s1); }
+.srcw-ico svg { width: 24px; height: 24px; fill: currentColor; }
+.srcw-tt { font: 600 15px/20px var(--font-head); }
+.srcw-td { color: var(--ink-2); font: var(--t-small); }
+.srcw-grade { justify-self: start; margin-top: 4px; white-space: normal; }
+
+/* ---------------------------------------------------------------- formas */
+.srcw-form { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
+.srcw-form--wide { max-width: none; }
+.srcw-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.srcw-field { display: flex; flex-direction: column; gap: 4px; min-width: 120px; }
+.srcw-field > span { font: 600 14px/20px var(--font-ui); color: var(--ink); }
+.srcw-grow { flex: 1 1 220px; }
+.srcw-field input, .srcw-field select { width: 100%; }
+.srcw-field input[readonly] { background: var(--s2); color: var(--ink-2); }
+input.srcw-num, .srcw-num { width: 104px; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.srcw-mono { font: var(--t-hash); word-break: break-all; }
+code.srcw-mono { background: var(--s2); padding: 0 4px; border-radius: var(--r-1); }
+.srcw-chk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0; font: var(--t-ui); min-height: 28px; }
+.srcw-note { color: var(--ink-2); font: var(--t-small); margin: 0; }
+.srcw-note b { color: var(--ink); }
+/* brīdinājums: dzeltenais rombs + teksts uz --caut-tint (kā .notice--caut) */
+.srcw-warn { position: relative; margin: 0; padding: 10px 12px 10px 34px; border-radius: var(--r-2); background: var(--caut-tint); color: var(--ink); font: var(--t-ui); }
+.srcw-warn::before { content: ""; position: absolute; left: 14px; top: 15px; width: 9px; height: 9px; background: var(--caut-icon);
+  box-shadow: 0 0 0 1px var(--caut-edge); transform: rotate(45deg); }
+/* kļūda: oranžais trijstūris + teksts (kā čaulas errorBlock) */
+p.srcw-bad, div.srcw-bad { position: relative; margin: 0; padding: 10px 12px 10px 34px; border-radius: var(--r-2); background: var(--crit-tint); color: var(--ink); font: var(--t-ui); }
+p.srcw-bad::before, div.srcw-bad::before { content: ""; position: absolute; left: 12px; top: 13px; width: 13px; height: 12px; background: var(--high-icon);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.srcw-good { color: var(--ink); }
+#nsAuth { display: inline-flex; align-items: center; gap: 6px; }
+.srcw-details summary { cursor: pointer; color: var(--ink); font: 600 14px/20px var(--font-ui); text-decoration: underline; text-underline-offset: 3px; margin-bottom: 8px; }
+.srcw-link { border: 0; background: none; padding: 0; color: var(--ink); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.srcw-link:hover, .srcw-details summary:hover { color: var(--sel); }
+.srcw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.srcw-chip { font: 600 14px/20px var(--font-num); font-variant-numeric: tabular-nums; min-height: 28px; padding: 0 10px; border-radius: var(--r-1);
+  border: 1px solid var(--line-strong); background: var(--s1); color: var(--ink); cursor: pointer; }
+.srcw-chip:hover { background: var(--s2); }
+.srcw-tbl { width: 100%; border-collapse: collapse; font: var(--t-ui); }
+.srcw-tbl th, .srcw-tbl td { text-align: start; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.srcw-tbl th { background: var(--s2); color: var(--ink-2); font: var(--t-th); border-bottom-color: var(--line-strong); }
+.srcw-check { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font: var(--t-ui); }
+.srcw-check li { line-height: 28px; }
+.srcw-check .btn { margin-left: 6px; text-decoration: none; vertical-align: middle; }
+.srcw-list { display: flex; flex-direction: column; gap: 6px; }
+.srcw-item { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-2); cursor: pointer; }
+.srcw-item:hover { background: var(--s2); }
+.srcw-item:has(input:checked) { border: 2px solid var(--sel); background: var(--sel-bg); padding: 7px 11px; }
+.srcw-g2r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: var(--r-2); background: var(--s2); font: var(--t-small); margin-top: 8px; }
+.srcw-g2r-st { color: var(--ink-2); }
+.srcw-copy { margin-left: 6px; }
+
+/* ---------------------------------------------------------------- segmenti (logs / ekrāns) — čaulas .seg */
+.srcw-tabs { align-self: flex-start; }
+
+/* ---------------------------------------------------------------- logu saraksts */
+.srcw-wins { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-auto-rows: max-content; gap: 10px;
+  max-height: 330px; overflow: auto; padding: 2px 2px 12px; flex: none; border-bottom: 1px solid var(--line); }
+.srcw-win { display: flex; flex-direction: column; gap: 4px; text-align: start; padding: 6px; border: 1px solid var(--line-strong);
+  border-radius: var(--r-2); background: var(--s1); color: var(--ink); cursor: pointer; font: inherit; min-width: 0; }
+.srcw-win:hover { background: var(--s2); }
+.srcw-win.srcw-sel { border: 2px solid var(--sel); background: var(--sel-bg); padding: 5px; }
+.srcw-thumb { width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background: var(--stage); border-radius: var(--r-1); }
+.srcw-thumb-off { display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; color: var(--ink-2);
+  background: var(--s2); font: var(--t-small); text-align: center; padding: 6px; }
+.srcw-wt { font: 600 14px/20px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srcw-win .srcw-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------------------------------------------------------------- telefons */
+.srcw-phone { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.srcw-qr { padding: 12px; background: var(--plate-bg); border: 1px solid var(--line-strong); border-radius: var(--r-2); } /* QR vienmēr melns uz balta (kā numura zīme) */
+.srcw-qr svg { width: 100%; height: auto; display: block; }
+.srcw-phone-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.srcw-phone-info p { margin: 0; }
+.srcw-url { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.srcw-fp { font: var(--t-small); font-family: var(--font-num); }
+.srcw-phone-prev { max-width: 320px; width: 100%; border-radius: var(--r-2); border: 1px solid var(--line-strong); background: var(--stage); }
+
+/* ---------------------------------------------------------------- gaidīšana: statisks pārtraukts aplis (bez rotācijas, brief 11) */
+.srcw-wait { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-2); font: var(--t-ui); }
+.srcw-wait.srcw-good { color: var(--ink); }
+.srcw-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px dashed currentColor; flex: none; }
+
+/* ---------------------------------------------------------------- 3. solis: pārbaude */
+.srcw-probe { display: flex; flex-direction: column; gap: 16px; }
+.srcw-shot { position: relative; min-height: 220px; display: grid; place-items: center; background: var(--stage); color: var(--stage-ink);
+  border-radius: var(--r-2); overflow: hidden; user-select: none; }
+.srcw-shot img { max-width: 100%; max-height: 52vh; display: block; cursor: crosshair; touch-action: none; }
+.srcw-shot .srcw-wait { color: var(--stage-ink); }
+.srcw-fail { display: flex; gap: 10px; align-items: flex-start; color: var(--stage-ink); padding: 10px 14px; margin: 24px; max-width: 80%;
+  background: var(--ov-label-bg); border-radius: var(--r-2); font: 600 14px/20px var(--font-ui); }
+.srcw-fail .st { margin-top: 2px; color: var(--lane-high); }
+.srcw-crop { position: absolute; border: 2px solid var(--ov-calib); box-shadow: 0 0 0 1px var(--ov-halo); pointer-events: none; }
+.srcw-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; }
+.srcw-facts > div { display: flex; flex-direction: column; gap: 2px; }
+.srcw-facts span:not(.chip):not(.srcw-grade) { font: var(--t-small); color: var(--ink-2); }
+.srcw-facts b { font: var(--t-num); font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- 4. solis */
+.srcw-rules { border: 1px solid var(--line); border-radius: var(--r-2); padding: 8px 16px 12px; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 16px; margin: 0; }
+.srcw-rules legend { font: 600 14px/20px var(--font-ui); color: var(--ink); padding: 0 4px; }
+
+/* ---------------------------------------------------------------- telefons < 768 px: pilnekrāns, soļi horizontāli */
+@media (max-width: 767px) {
+  dialog.srcw { inset: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; border: 0; border-radius: 0; }
+  .srcw-head { padding: 8px 8px 8px 16px; }
+  .srcw-head h2 { font: var(--t-h3); }
+  .srcw-x span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .srcw-x { width: var(--ctl-h); padding: 0; }
+  .srcw-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .srcw-steps { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 16px; overflow: hidden; }
+  .srcw-steps ol { display: flex; gap: 4px; }
+  .srcw-steps li { flex: 0 0 auto; }
+  .srcw-steps li:has([aria-current]) { flex: 1 1 auto; min-width: 0; }
+  .srcw-steps li + li::before { display: none; }
+  .srcw-step { min-height: 44px; padding: 6px 4px; border-left: 0; border-bottom: 3px solid transparent; gap: 8px; }
+  .srcw-step[aria-current="step"] { background: transparent; border-bottom-color: var(--edge-mark); }
+  .srcw-step:not([aria-current]) .srcw-step__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .srcw-step[aria-current] .srcw-step__label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .srcw-stepname { padding: 16px 16px 0; }
+  .srcw-body { padding: 12px 16px 16px; }
+  .srcw-foot { padding: 10px 16px; }
+  .srcw-msg { flex: 1 1 100%; margin: 0; }
+  .srcw-foot .btn { flex: 1 1 auto; }
+  .srcw-types { grid-template-columns: minmax(0, 1fr); }
+  .srcw-phone { grid-template-columns: minmax(0, 1fr); }
+  .srcw-qr { max-width: 260px; }
+  .srcw-rules { grid-template-columns: minmax(0, 1fr); }
+  .srcw-field { min-width: 0; flex: 1 1 140px; }
+  .srcw-tbl { display: block; overflow-x: auto; }
+}

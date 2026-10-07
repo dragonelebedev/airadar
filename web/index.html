@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI RADAR Latvija</title>
+<script>
+(function () {
+  var d = document.documentElement, p = null, q = new URLSearchParams(location.search);
+  try { p = localStorage.getItem("airadar.theme"); } catch (e) {}
+  if (q.get("wall") === "1") { p = "dark"; d.dataset.wall = "1"; }
+  if (p === "light" || p === "dark") d.dataset.theme = p;
+  try { d.dataset.density = localStorage.getItem("airadar.density") ||
+        (matchMedia("(pointer: coarse)").matches ? "touch" : "regular"); } catch (e) { d.dataset.density = "regular"; }
+  try { var r = localStorage.getItem("airadar.rail"); d.dataset.rail = r || (innerWidth >= 1280 ? "open" : "closed"); } catch (e) {}
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M10 1h12l9 9v12l-9 9H10l-9-9V10z' fill='%23151617'/%3E%3Crect x='6' y='13' width='20' height='6' fill='%239E3039'/%3E%3Crect x='6' y='15' width='20' height='2' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
+<link rel="stylesheet" href="/static/app.css?v=20261004c">
+<link rel="stylesheet" href="/static/attributes.css?v=20261004c">
+<link rel="stylesheet" href="/static/sources.css?v=20261004c">
+<link rel="stylesheet" href="/static/calib.css?v=20261004c">
+<link rel="stylesheet" href="/static/quicksetup.css?v=20261004c">
+<link rel="stylesheet" href="/static/training.css?v=20261004c">
+<link rel="stylesheet" href="/static/metrology.css?v=20261004c">
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="skip_link">Pāriet uz saturu</a>
+
+<!-- ============================== PIESLĒGŠANĀS -->
+<div id="login" class="login" hidden>
+  <div class="login__flag" aria-hidden="true"></div>
+  <main class="login__main">
+    <div class="login__card">
+      <div class="login__brand">
+        <h1>AI RADAR Latvija <span class="flag flag--lg" aria-hidden="true"></span></h1>
+        <p data-i18n="login_sub">Satiksmes uzraudzības konsole</p>
+      </div>
+      <div class="error-summary" id="loginSummary" tabindex="-1" role="alert" hidden>
+        <h2 data-i18n="err_summary">Jānovērš kļūdas</h2>
+        <ul><li><a href="#lUser" id="loginSummaryText"></a></li></ul>
+      </div>
+      <form id="loginForm" class="login__form" novalidate>
+        <div class="field">
+          <label for="lUser" data-i18n="username">Lietotājvārds</label>
+          <span class="field__error" id="lUserErr" hidden></span>
+          <input id="lUser" name="username" autocomplete="username" required aria-describedby="lUserErr" spellcheck="false" autocapitalize="off">
+        </div>
+        <div class="field">
+          <label for="lPass" data-i18n="password">Parole</label>
+          <span class="field__error" id="lPassErr" hidden></span>
+          <div class="login__pw">
+            <input id="lPass" name="password" type="password" autocomplete="current-password" required aria-describedby="lPassErr">
+            <button type="button" class="btn" id="lShow" aria-pressed="false" aria-controls="lPass" data-i18n="show_pw">Rādīt</button>
+          </div>
+        </div>
+        <button class="btn btn--primary btn--block" type="submit" id="lSubmit" data-i18n="sign_in">Pieslēgties</button>
+        <p class="hint" id="lLock" hidden></p>
+      </form>
+      <div class="login__foot">
+        <div class="seg" role="radiogroup" data-i18n-aria="language" aria-label="Valoda" id="loginLang"></div>
+        <div class="field">
+          <label for="loginTheme" data-i18n="theme">Tēma</label>
+          <select id="loginTheme"></select>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============================== ČAULA -->
+<div id="app" class="shell" hidden>
+  <nav class="rail" id="rail" data-i18n-aria="nav_main" aria-label="Galvenā navigācija">
+    <a class="rail__brand" href="#overview" tabindex="-1" aria-hidden="true"><span class="mark"></span><span class="rail__brand-text">AI RADAR</span></a>
+    <div class="rail__nav" id="railNav"></div>
+    <div class="rail__foot">
+      <button type="button" class="btn btn--ghost rail__toggle" id="railToggle" aria-controls="rail">
+        <svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-collapse"/></svg><span class="rail__label" data-i18n="rail_collapse">Sakļaut</span>
+      </button>
+    </div>
+  </nav>
+
+  <header class="top" id="top">
+    <button type="button" class="btn btn--ghost btn--icon top__menu" id="menuBtn" data-i18n-aria="menu" aria-label="Izvēlne" aria-controls="rail" aria-expanded="false">
+      <svg class="i" aria-hidden="true"><use href="/static/icons.svg#i-menu"/></svg>
+    </button>
+    <a class="top__brand" href="#overview"><span class="mark" aria-hidden="true"></span>AI RADAR Latvija <span class="flag" aria-hidden="true"></span></a>
+    <form class="top__search" id="searchForm" role="search" autocomplete="off">
+      <svg class="i i--16" aria-hidden="true"><use href="/static/icons.svg#i-search"/></svg>
+      <input id="q" type="search" data-i18n-ph="search_ph" placeholder="Meklēt numuru" data-i18n-aria="search_ph" aria-label="Meklēt numuru" aria-keyshortcuts="/" spellcheck="false" autocapitalize="characters">
+      <kbd aria-hidden="true">/</kbd>
+    </form>
+    <div class="top__spacer"></div>
+    <div class="top__counts" id="topCounts"></div>
+    <button type="button" class="btn btn--ghost top__sys" id="sysBtn" aria-haspopup="dialog" aria-expanded="false"><span id="sysShape"></span><span class="lbl" data-i18n="system">Sistēma</span></button>
+    <span class="top__clock" id="clock" aria-hidden="true"></span><span class="sr-only" id="clockSr"></span>
+    <div class="seg seg--sm top__lang" role="radiogroup" data-i18n-aria="language" aria-label="Valoda" id="langSeg"></div>
+    <button type="button" class="top__user" id="userBtn" aria-haspopup="menu" aria-expanded="false"></button>
+  </header>
+
+  <div class="testbar" id="testbar" role="note" hidden></div>
+
+  <section class="lane" id="lane" data-i18n-aria="lane" aria-label="Maiņas josla"></section>
+
+  <main class="main" id="main" tabindex="-1">
+    <section class="view" id="v-overview" hidden></section>
+    <section class="view" id="v-cases" hidden></section>
+    <section class="view view--case" id="v-case" hidden></section>
+    <section class="view" id="v-alerts" hidden></section>
+    <section class="view" id="v-cameras" hidden>
+      <div id="camsOut" style="display:contents"></div>
+    </section>
+    <section class="view view--mount" id="v-training" hidden><div id="trainingRoot"></div></section>
+    <section class="view" id="v-stats" hidden>
+      <div id="statsOut" style="display:contents"></div>
+      <div class="panel" id="vaFleet" hidden></div>
+    </section>
+    <section class="view" id="v-legal" hidden></section>
+    <section class="view view--mount" id="v-metrology" hidden><div id="metrologyRoot"></div></section>
+    <section class="view" id="v-audit" hidden></section>
+    <section class="wall" id="v-wall" hidden></section>
+  </main>
+
+  <nav class="bnav" id="bnav" data-i18n-aria="nav_main" aria-label="Galvenā navigācija"></nav>
+</div>
+
+<div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+<div class="sr-only" id="liveP1" aria-live="assertive" role="alert"></div>
+<div class="sr-only" id="liveFeed" aria-live="polite"></div>
+
+<script src="/static/vendor/leaflet.js"></script>
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/i18n.js?v=20261004c"></script>
+<script src="/static/dialogs.js?v=20261004c"></script>
+<script src="/static/charts-theme.js?v=20261004c"></script>
+<script src="/static/app.js?v=20261004c"></script>
+<script src="/static/lane.js?v=20261004c"></script>
+<script src="/static/case.js?v=20261004c"></script>
+<script src="/static/sources.js?v=20261004c"></script>
+<script src="/static/calib.js?v=20261004c"></script>
+<script src="/static/quicksetup.js?v=20261004c"></script>
+<script src="/static/training.js?v=20261004c"></script>
+<script src="/static/metrology.js?v=20261004c"></script>
+<script src="/static/attributes.js?v=20261004c"></script>
+</body>
+</html>

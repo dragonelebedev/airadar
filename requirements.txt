@@ -1,0 +1,24 @@
+# PyTorch ar CUDA (NVIDIA RTX 50xx → cu128):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+ultralytics>=8.3
+fast-alpr>=0.4
+onnxruntime>=1.20
+fastapi>=0.110
+uvicorn[standard]>=0.30
+pyyaml>=6
+pydantic>=2
+reportlab>=4
+opencv-python>=4.9
+numpy>=1.26
+lap>=0.5
+tzdata
+pytest
+httpx
+onnx>=1.16                                # LV OCR apmācība (eksports uz ONNX)
+cryptography>=42                          # TLS sertifikāts telefona HTTPS lapai
+segno>=1.6                                # QR kods telefona savienošanai
+psutil>=5.9                               # LAN saskarnes
+pygrabber>=0.2; sys_platform == "win32"   # USB kameru nosaukumi (DirectShow)
+comtypes>=1.2; sys_platform == "win32"
+mss>=9; sys_platform != "win32"           # ekrāna tveršana ārpus Windows
+pymupdf>=1.24                             # tikai testiem (PDF pārbaude)

@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Runtime data (lives in ~/AIRadarData, never in the repo)
+data/
+runs/
+*.db
+*.sqlite*
+INITIAL_ADMIN_PASSWORD.txt
+
+# Model weights (ultralytics downloads yolo11*.pt automatically)
+*.pt
+*.onnx
+
+# Secrets / TLS
+.env
+.env.*
+*.pem
+*.key
+
+# Local tooling
+.claude/
+.playwright-mcp/
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini

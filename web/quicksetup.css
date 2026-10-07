@@ -1,0 +1,212 @@
+/* AI RADAR — ātrā iestatīšana (quicksetup.js). Tikai app.css žetoni; sarkanais netiek lietots (tas ir tikai P1). */
+
+dialog.qs { width: min(1120px, calc(100% - 32px)); height: min(820px, calc(100% - 48px)); max-width: none; max-height: none;
+  padding: 0; display: none; flex-direction: column; overflow: hidden;
+  background: var(--s1); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-2);
+  box-shadow: var(--shadow-pop); font: var(--t-body); }
+dialog.qs[open] { display: flex; }
+dialog.qs::backdrop { background: color-mix(in srgb, var(--ov-halo) 60%, transparent); } /* ≈ dialog.dlg aizsegs */
+.qs .i--24 { width: 24px; height: 24px; }
+.qs p { margin: 0; }
+
+/* ---------------------------------------------------------------- galva */
+.qs-head { display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 24px; border-bottom: 1px solid var(--line); flex: none; }
+.qs-head__t { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; margin-right: auto; }
+.qs-head h2 { margin: 0; font: var(--t-h2); }
+.qs-head__cam { color: var(--ink-2); font: var(--t-ui); overflow-wrap: anywhere; }
+.qs-x { flex: none; }
+
+/* ---------------------------------------------------------------- soļu rādītājs (horizontāls) */
+.qs-steps { flex: none; border-bottom: 1px solid var(--line); padding: 0 16px; overflow-x: auto; }
+.qs-steps ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px; }
+.qs-steps li { flex: 0 1 auto; min-width: 0; }
+.qs-step { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; width: 100%;
+  border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink-2); cursor: pointer;
+  font: 500 15px/20px var(--font-head); text-align: start; }
+.qs-step:hover:not([disabled]):not([aria-current]) { background: var(--s2); color: var(--ink); }
+.qs-step[aria-current="step"] { border-bottom-color: var(--edge-mark); color: var(--ink); font-weight: 600; cursor: default; }
+.qs-step[disabled] { color: var(--ink-3); cursor: default; }
+.qs-step__mark { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--s1); color: var(--ink-2); font: 650 13px/1 var(--font-num); }
+.qs-step[aria-current="step"] .qs-step__mark { border: 2px solid var(--ink); background: var(--ink); color: var(--s1); }
+.qs-step.is-done .qs-step__mark { border: 0; background: transparent; }
+.qs-step__label { min-width: 0; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- saturs un kājene */
+.qs-body { flex: 1; min-height: 0; overflow: auto; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+.qs-h { margin: 0; font: var(--t-h3); }
+.qs-h:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+.qs-sub { margin: 8px 0 0; font: var(--t-h3); }
+.qs-loading { color: var(--ink-2); }
+.qs-lead { color: var(--ink-2); font: var(--t-ui); max-width: 72ch; }
+.qs-muted { color: var(--ink-2); font: var(--t-small); }
+.qs-foot { flex: none; display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 12px 24px; border-top: 1px solid var(--line); }
+.qs-msg { margin-right: auto; display: inline-flex; align-items: flex-start; gap: 8px; min-width: 0; min-height: 18px; color: var(--ink-2); font: var(--t-small); }
+.qs-msg .st { flex: none; margin-top: 2px; }
+.qs-msg--good { color: var(--ink); }
+.qs-msg--bad { color: var(--high-text); font-weight: 600; }
+.qs-foot__btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.qs-notice p + p { margin-top: 4px; }
+.qs-notice > div { min-width: 0; }
+
+/* lauki: kļūdas oranžā (nevis P1 sarkanā) */
+.qs-field input:not([type="checkbox"]):not([type="radio"]), .qs-field select { width: 100%; }
+.qs [aria-invalid="true"] { border: 2px solid var(--high); }
+.qs-errs { border-left: 3px solid var(--high); background: var(--high-tint); padding: 10px 16px; border-radius: var(--r-2); display: grid; gap: 6px; font: var(--t-ui); }
+.qs-errs__h { display: flex; align-items: center; gap: 8px; }
+.qs-errs ul { margin: 0; padding-left: 18px; }
+.qs-errs a { color: var(--high-text); font-weight: 600; }
+
+/* ---------------------------------------------------------------- 1. vieta */
+.qs-place { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.qs-mapcol, .qs-formcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.qs-map { height: 340px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--s2); z-index: 0; }
+.qs-map .leaflet-tile-pane { filter: var(--map-tile-filter); }
+.qs-map .leaflet-container, .qs-map.leaflet-container { font: var(--t-small); }
+.qs-coords { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.qs-coords .field:last-child .field__hint { grid-column: 1 / -1; }
+.qs-pin { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--s1); border: 2px solid var(--s1);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ov-halo) 50%, transparent); }
+.qs-pin .i { width: 18px; height: 18px; }
+.qs-hdl { display: grid; place-items: center; border-radius: 50%; background: var(--sel); border: 2px solid var(--s1);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ov-halo) 50%, transparent); cursor: grab; }
+.qs-hdl__a { display: block; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
+  border-bottom: 10px solid var(--s1); transform-origin: 50% 60%; }
+.leaflet-interactive.qs-hline, path.qs-hline { stroke: var(--sel); stroke-width: 3; fill: none; }
+path.qs-cone { stroke: var(--sel); stroke-width: 1; stroke-opacity: .6; fill: var(--sel); fill-opacity: .14; }
+path.qs-hline.is-unset, path.qs-cone.is-unset { stroke-dasharray: 4 4; fill-opacity: .06; }
+
+.qs-road { min-height: 24px; }
+.qs-road__st { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font: var(--t-ui); }
+.qs-roadcard { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--s1); font: var(--t-ui); }
+.qs-roadcard__h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qs-roadcard .btn { justify-self: start; }
+.qs-basis { margin: 0; padding-left: 18px; color: var(--ink-2); font: var(--t-small); }
+.qs-src { color: var(--ink-3); font: var(--t-small); }
+.qs-limit { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: var(--r-2); background: var(--s2); font: var(--t-ui); }
+.qs-limit .i { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.qs-season { border: 1px solid var(--line); border-radius: var(--r-2); margin: 0; padding: 8px 12px 12px; display: grid; gap: 8px; min-width: 0; }
+.qs-season legend { font: 600 14px/20px var(--font-ui); padding: 0 4px; }
+.qs-season__f { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.qs-season__f[hidden], .qs-errs[hidden] { display: none; }
+.qs-more summary { cursor: pointer; font: var(--t-ui); padding: 4px 0; }
+.qs-more[open] summary { margin-bottom: 8px; }
+
+/* kopējais atslēgu/vērtību saraksts */
+.qs-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 16px; margin: 0; font: var(--t-ui); }
+.qs-kv dt { color: var(--ink-2); font-weight: 400; }
+.qs-kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.qs-num, .qs-kv dd { font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- 2. mācīšanās: tiešraide + pārklājums */
+.qs-learn { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.qs-learn__stage, .qs-learn__side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.qs-stage { position: relative; width: 100%; background: var(--stage); color: var(--stage-ink); border-radius: var(--r-2); overflow: hidden; }
+.qs-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
+.qs-stage img[hidden] { display: none; }
+.qs-ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.qs-stage__off { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; text-align: center; font: var(--t-ui); color: var(--stage-ink); }
+.qs-stage__off[hidden] { display: none; }
+.qs-ov * { vector-effect: non-scaling-stroke; }
+.qs-ov__grid { fill: none; stroke: var(--ov-grid); stroke-width: 1; }
+.qs-ov__hor { fill: none; stroke: var(--ov-calib); stroke-width: 1.5; stroke-dasharray: 8 6; }
+.qs-ov__traj { fill: none; stroke: var(--ov-loop); stroke-width: 1.5; stroke-opacity: .75; }
+.qs-ov__lane { fill: var(--ov-lane); fill-opacity: .08; stroke: var(--ov-lane); stroke-width: 1.5; }
+.qs-ov__dir { fill: none; stroke: var(--ov-lane); stroke-width: 2.5; }
+.qs-ov__head { fill: var(--ov-lane); }
+.qs-ov__zone { fill: var(--ov-mzone); fill-opacity: .16; stroke: var(--ov-mzone); stroke-width: 2.5; }
+.qs-ov__ap { fill: var(--ov-approach); stroke: var(--ov-halo); stroke-width: 1.5; }
+.qs-ov.hide-traj .qs-ov__traj, .qs-ov.hide-lanes .qs-ov__lane, .qs-ov.hide-lanes .qs-ov__dir,
+.qs-ov.hide-zone .qs-ov__zone, .qs-ov.hide-zone .qs-ov__ap, .qs-ov.hide-grid .qs-ov__grid, .qs-ov.hide-grid .qs-ov__hor { display: none; }
+
+.qs-legend { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+.qs-legend__i { align-items: center; min-height: 28px; }
+.qs-sw { flex: none; display: inline-block; width: 18px; height: 12px; border-radius: var(--r-1); background: var(--stage); border: 2px solid var(--ov-lane); }
+.qs-sw--lanes { border-color: var(--ov-lane); }
+.qs-sw--traj { border-color: var(--ov-loop); }
+.qs-sw--zone { border-color: var(--ov-mzone); background: color-mix(in srgb, var(--ov-mzone) 30%, var(--stage)); }
+.qs-sw--grid { border-color: var(--ov-calib); border-style: dashed; }
+
+.qs-prog, .qs-qual { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--s1); }
+.qs-qual:empty { display: none; }
+.qs-prog__st, .qs-qual__h { display: flex; align-items: center; gap: 8px; font: var(--t-ui); }
+.qs-bar { display: grid; gap: 4px; font: var(--t-ui); }
+.qs-bar progress { width: 100%; height: 10px; appearance: none; -webkit-appearance: none; border: 1px solid var(--line-strong); border-radius: 1px; background: var(--s3); overflow: hidden; }
+.qs-bar progress::-webkit-progress-bar { background: var(--s3); }
+.qs-bar progress::-webkit-progress-value { background: var(--ink); }
+.qs-bar progress::-moz-progress-bar { background: var(--ink); }
+.qs-light { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 8px; border-radius: var(--r-2); font: var(--t-ui); }
+.qs-light--green { background: var(--ok-tint); }
+.qs-light--amber { background: var(--caut-tint); }
+.qs-light--red { background: var(--high-tint); }
+.qs-reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font: var(--t-ui); }
+.qs-reasons li { display: flex; align-items: flex-start; gap: 8px; }
+.qs-reasons .st { flex: none; margin-top: 4px; }
+.qs-ack { padding: 10px 12px; border-left: 3px solid var(--high); background: var(--high-tint); border-radius: var(--r-2); }
+.qs-ack[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- 3. režīms un pārbaudes */
+.qs-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.qs-modecard { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--s1); font: var(--t-ui); }
+.qs-modecard.is-on { border: 2px solid var(--sel); background: var(--sel-bg); padding: 13px; }
+.qs-modecard__h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 15px/20px var(--font-head); }
+.qs-modecard__h .chip { font: var(--t-small); font-weight: 600; }
+.qs-modecard.is-locked .qs-modecard__h > .i { color: var(--ink-2); width: 16px; height: 16px; }
+.qs-lock { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); font: var(--t-ui); padding: 8px 10px; background: var(--caut-tint); border-radius: var(--r-2); }
+.qs-lock .i { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.qs-lastv { grid-column: 1 / -1; }
+.qs-lastv__p { display: flex; align-items: flex-start; gap: 8px; font: var(--t-ui); }
+.qs-lastv__p .st { flex: none; margin-top: 2px; }
+
+.qs-verify { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.qs-panel { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--s1); min-width: 0; }
+.qs-panel__h { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--t-h3); }
+.qs-panel__h .i { width: 18px; height: 18px; }
+.qs-row { gap: 8px 12px; }
+.qs-stage--pick { cursor: crosshair; }
+.qs-pick__ln { stroke: var(--ov-calib); stroke-width: 2.5; }
+.qs-pick__pt { fill: var(--ov-calib); stroke: var(--ov-halo); stroke-width: 2; }
+.qs-pick__tx { fill: var(--ov-calib); stroke: var(--ov-halo); stroke-width: 3; paint-order: stroke; font-family: var(--font-num); font-weight: 650; }
+.qs-pts { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.qs-pts legend { font: var(--t-small); color: var(--ink-2); padding: 0; margin-bottom: 4px; }
+.qs-howto { margin: 0; padding-left: 20px; display: grid; gap: 4px; font: var(--t-ui); }
+.qs-vbts { color: var(--ink-2); font: var(--t-small); }
+.qs-pass summary { cursor: pointer; font: var(--t-ui); padding: 4px 0; }
+.qs-pass[open] summary { margin-bottom: 8px; }
+.qs-ptbl { overflow: auto; max-height: 260px; border: 1px solid var(--line); border-radius: var(--r-2); }
+.qs-ptbl .tbl td { height: var(--row-h); }
+.qs-ptbl label { cursor: pointer; }
+.qs-result:empty { display: none; }
+.qs-pro { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
+.qs-pro .i { width: 18px; height: 18px; }
+
+/* ---------------------------------------------------------------- kameru tabulas režīma čipi */
+.qs-mode { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.qs-mode:empty { display: none; }
+.qs-mode .chip { font: var(--t-small); font-weight: 600; min-height: 22px; }
+
+/* ---------------------------------------------------------------- telefons */
+@media (max-width: 767px) {
+  dialog.qs { width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0; }
+  .qs-head { padding: 8px 8px 8px 16px; gap: 8px; }
+  .qs-x > span { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .qs-steps { padding: 0 8px; }
+  .qs-step { padding: 8px 10px; gap: 8px; }
+  .qs-step:not([aria-current]) .qs-step__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .qs-step[aria-current] .qs-step__label { white-space: normal; }
+  .qs-body { padding: 12px 16px 16px; }
+  .qs-foot { padding: 8px 16px; }
+  .qs-msg { flex: 1 1 100%; margin-right: 0; }
+  .qs-foot__btns { flex: 1 1 100%; }
+  .qs-foot__btns .btn { flex: 1 1 auto; justify-content: center; }
+  .qs-place, .qs-learn, .qs-modes, .qs-verify { grid-template-columns: minmax(0, 1fr); }
+  .qs-map { height: 260px; }
+  .qs-coords { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qs-coords .field:last-child { grid-column: 1 / -1; }
+  .qs-season__f { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .qs-season__f .field:first-child { grid-column: 1 / -1; }
+  .qs-pts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.qs * { transition: none !important; }
+}

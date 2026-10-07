@@ -1,0 +1,102 @@
+/* AI RADAR — metroloģiskā lauka pārbaude (MetrologyUI), dizains «Nakts maiņa». Prefikss .mt-.
+   Tikai app.css žetoni (--s1/--s2/--s3, --line/--line-strong, --ink*, statusu kopas, --viz-*).
+   Komponentus ņem no app.css: .view__head, .toolbar, .panel, .tbl, .kpis/.kpi, .field, .check, .chip, .notice, .facts, .btn.
+   Statuss = forma (RADAR.shape) + teksts. «Neatbilst» / «ārpus robežām» – --high kopa; --crit tikai ielādes kļūdām (app.js errorBlock). */
+
+.mt-root { display: grid; gap: var(--sp-4); align-content: start; min-width: 0; color: var(--ink); font: var(--t-body); }
+.mt-root .view__head { min-height: 0; }
+.mt-intro { max-width: 90ch; color: var(--ink-2); font: var(--t-ui); font-weight: 400; }
+
+/* paneļi un režģis */
+.mt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--sp-4); align-items: start; }
+.mt-root .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); align-content: start; min-width: 0; }
+.mt-root .panel.panel--flush { gap: 0; }
+.mt-root .panel > h2, .mt-root .panel__head h2 { margin: 0; font: var(--t-h3); }
+.mt-root .panel__head { margin-bottom: 0; }
+.mt-root .panel--flush > .tbl-wrap { border: 0; border-radius: 0 0 var(--r-2) var(--r-2); }
+.mt-root .panel--flush > .mt-empty { padding: var(--sp-4); }
+.mt-root .mt-sub { margin: var(--sp-2) 0 0; font: 600 15px/20px var(--font-head); }
+.mt-empty { padding-block: var(--sp-2); }
+.mt-count { margin-inline-start: 6px; font: var(--t-num); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.mt-id { font: var(--t-hash); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mt-lockhint { display: flex; gap: var(--sp-2); align-items: center; color: var(--ink-2); }
+.mt-lockhint .i { color: var(--ink-2); }
+
+/* formas */
+.mt-form { display: grid; gap: var(--sp-3) var(--sp-4); align-items: end; }
+.mt-form .field input:not([type="checkbox"]):not([type="file"]), .mt-form .field select { width: 100%; }
+.mt-span { grid-column: 1 / -1; }
+.mt-critform { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.mt-critform .check { align-self: center; }
+.mt-critform input:disabled { background: var(--s2); color: var(--ink-2); }
+.mt-newform { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); margin: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4); background: var(--s2); border: 1px solid var(--line); border-radius: var(--r-2); }
+.mt-tune { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)) auto; padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.mt-runform { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
+.mt-row { display: flex; gap: var(--sp-2); align-items: stretch; }
+.mt-row input { flex: 1 1 auto; min-width: 0; }
+.mt-file { min-height: var(--ctl-h); padding: 6px 10px; width: 100%; font: var(--t-ui); cursor: pointer; }
+.mt-file::file-selector-button { margin-inline-end: var(--sp-3); padding: 4px 12px; font: var(--t-ui); color: var(--ink);
+  background: var(--s3); border: 1px solid var(--line-strong); border-radius: var(--r-1); cursor: pointer; }
+.mt-file:hover::file-selector-button { background: var(--sel-bg); }
+.mt-csv { width: 100%; font: 400 14px/20px var(--font-num); font-variant-numeric: tabular-nums; }
+.mt-csverr { align-items: flex-start; }
+.mt-csverr ul { margin: var(--sp-1) 0 0; padding-inline-start: 18px; font: var(--t-small); max-height: 200px; overflow: auto; }
+.mt-back { margin-inline-start: -8px; }
+
+/* sesijas dati */
+.mt-facts dd { overflow-wrap: anywhere; }
+.mt-facts dd.mt-numv { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* tabulas */
+.mt-root .tbl td.mt-id { white-space: nowrap; }
+.mt-src { display: inline-flex; align-items: center; gap: 6px; }
+.mt-src .i { color: var(--ink-2); }
+.mt-rst { display: inline-flex; align-items: flex-start; gap: var(--sp-2); }
+.mt-rst .st { margin-top: 4px; }
+.mt-rst b { font-weight: 600; }
+.mt-checks td:first-child { width: 45%; }
+
+/* novērtējums */
+.mt-eval { display: grid; gap: var(--sp-3); min-width: 0; }
+.mt-eval:empty { display: none; }
+.mt-verdict { align-items: center; font: var(--t-h3); }
+.mt-verdict b { font-weight: 700; }
+.mt-verdict .st { margin-top: 0; }
+.mt-verdict--fail { background: var(--high-tint); }
+.mt-kpis { column-gap: var(--sp-6); }
+.mt-kpis .kpi__value { gap: 6px; align-items: baseline; }
+.mt-unit { font: var(--t-small); color: var(--ink-2); }
+.mt-counts { display: flex; flex-wrap: wrap; gap: 4px var(--sp-5); margin: 0; font: var(--t-ui); }
+.mt-counts > div { display: inline-flex; gap: var(--sp-2); align-items: baseline; }
+.mt-counts dt { color: var(--ink-2); font-weight: 400; }
+.mt-counts dd { margin: 0; font: var(--t-num); font-variant-numeric: tabular-nums; }
+.mt-counts dd.mt-txt { font: var(--t-ui); }
+
+/* izkliedes diagramma (SVG): ass un režģis – neitrāli, punkti atšķiras ar formu, ne tikai krāsu */
+.mt-chart { margin: 0; display: grid; gap: var(--sp-2); }
+.mt-svg { width: 100%; max-width: 760px; height: auto; display: block; background: var(--s1);
+  border: 1px solid var(--line); border-radius: var(--r-2); }
+.mt-svg .mt-ax { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+.mt-svg .mt-gridl { stroke: var(--viz-grid); stroke-width: 1; }
+.mt-svg .mt-zero { stroke: var(--ink-2); stroke-width: 1; }
+.mt-tolline { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.mt-svg .mt-tick { fill: var(--viz-axis); font: 500 12px var(--font-num); font-variant-numeric: tabular-nums; }
+.mt-pt-ok { fill: var(--viz-1); stroke: var(--s1); stroke-width: 1; }
+.mt-pt-bad { fill: var(--high-icon); stroke: var(--s1); stroke-width: 1; }
+.mt-chart figcaption { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: center; font: var(--t-small); color: var(--ink-2); }
+.mt-legend { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
+.mt-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.mt-legend svg { flex: none; overflow: visible; }
+
+/* tālrunis */
+@media (max-width: 767px) {
+  .mt-root .view__head .toolbar { width: 100%; }
+  .mt-root .view__head .toolbar .field { grid-auto-flow: row; width: 100%; }
+  .mt-root .view__head .toolbar select { width: 100%; }
+  .mt-tune { grid-template-columns: minmax(0, 1fr); }
+  .mt-newform { margin: var(--sp-3); padding: var(--sp-3); }
+  .mt-form .btn-row .btn { flex: 1 1 auto; }
+  .mt-kpis { column-gap: var(--sp-5); }
+  .mt-counts { column-gap: var(--sp-4); }
+}
