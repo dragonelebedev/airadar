@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,7 +22,7 @@ from radar import calibration as K  # noqa: E402
 from radar.vision.geometry import Calibration, denorm  # noqa: E402
 
 W, H = 1920, 1080
-DEMO = Path("C:/Users/drago/AIRadarData/demo")
+DEMO = Path(os.environ.get("AIRADAR_DATA", Path.home() / "AIRadarData")) / "demo"
 
 
 class Cam:

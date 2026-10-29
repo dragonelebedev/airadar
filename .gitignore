@@ -29,3 +29,7 @@ INITIAL_ADMIN_PASSWORD.txt
 .vscode/
 Thumbs.db
 desktop.ini
+
+# Cameras added through the UI may contain stream credentials – only demo configs are versioned
+config/cameras/*.yaml
+!config/cameras/demo_*.yaml

@@ -1,214 +1,255 @@
 # AI RADAR Latvija
 
-Программная платформа контроля дорожного движения на базе ИИ. Она превращает **уже установленные камеры** в измерители скорости, ANPR и детекторы нарушений: IP-камеры (RTSP/ONVIF), Google Nest, USB-камеры, телефон, окно или экран компьютера. Платформа адаптирована под законодательство и процессы Латвии (CSDD, Valsts policija, e-adrese, VDAR/GDPR). Интерфейс оператора на латышском, русском и английском.
+**English** · [Русский](README.ru.md)
 
-> **Статус: рабочий прототип v2.** Работают:
-> - детекция, трекинг, скорость, ANPR с обученным латвийским OCR;
-> - атрибуты ТС, доказательства, метрологическая проверка;
-> - быстрая настройка, обучение на своих камерах, интерфейс, аудит, тесты.
+AI RADAR turns **cameras that are already installed** into speed meters, automatic number-plate
+recognition (ANPR) and traffic-violation detectors. It runs on a single GPU workstation or edge
+server and accepts almost any video source: IP cameras (RTSP/ONVIF), Google Nest, USB cameras,
+a smartphone, a window or screen on the PC, or a video file.
+
+The rules, fines, evidence format and privacy model are built around **Latvian law and public-sector
+processes** (CSDD, Valsts policija, e-adrese, GDPR/VDAR). The operator console is available in
+Latvian, Russian and English.
+
+> **Status: working prototype (v2).** Detection, tracking, speed measurement, ANPR with a trained
+> Latvian OCR, vehicle attributes, evidence packages, metrology checks, quick setup, on-site model
+> training, audit log and 250+ tests all work. Integrations with state registries are **mock
+> adapters** — real ones require agreements with the agencies (see [Path to production](#path-to-production)).
 >
-> Интеграции с государственными реестрами пока **mock-адаптеры**: для настоящих нужны договоры (см. «Что нужно для реального внедрения»).
+> This is **not** a type-approved measuring instrument. Do not use it to issue real fines.
 
 ---
 
-## Быстрый старт
+## Why this exists
+
+Latvia's current enforcement network is roughly 100 fixed speed cameras and 33 average-speed
+sections, and every point needs its own expensive radar or lidar. Meanwhile thousands of ordinary
+cameras already watch the roads. AI RADAR explores how far software alone can go:
+
+| | Today (dedicated radar) | AI RADAR |
+|---|---|---|
+| Hardware | A radar/lidar unit per location | Any existing camera + a GPU server |
+| Violations | Speed, average speed, partly insurance/inspection | Speed, section speed, red light, bus lane, wrong way, following distance, no-stopping, missing OCTA insurance, missing roadworthiness test |
+| Live alerts | — | Stopped vehicle, pedestrian on motorway, wrong-way driver, wanted vehicle, **cloned plate** (registry mismatch in class/colour/size, or "impossible travel" between cameras via ReID) |
+| Plate reading | — | Two independent readers (fast-alpr + a custom Latvian OCR), multi-frame voting, Latvian plate grammar |
+| Speed measurement | One sensor | Trajectory regression on a road-plane homography **and** virtual loops, cross-checked |
+| False-fine protection | Device tolerance | Device tolerance **minus 2σ**, plausibility checks; sources with unreliable frame timing (screen, MJPEG, snapshots) never produce speed fines |
+| Evidence | Photo | Photos, crops, video clip, Latvian PDF with QR authenticity check, SHA-256 manifest, hash chain, HMAC signature, calibration version |
+| Privacy | — | HMAC pseudonyms, retention-based deletion, face and bystander-plate blurring, access log, ready-made DPIA |
+| Decision | Automatic | Always a human; four-eyes approval above €300; read-only auditor role |
+| Self-improvement | — | Collects hard frames from live cameras, operator labels them, models retrain and are promoted only if they beat the current one on the same validation set |
+
+---
+
+## Features
+
+- **Video sources** — RTSP/ONVIF (with network discovery and URL templates for Hikvision, Dahua,
+  Axis, Reolink and others), HTTP/HLS/MJPEG, USB/capture cards, Google Nest (SDM API, WebRTC via
+  bundled go2rtc), phone camera over HTTPS via QR code, desktop window/screen capture, video files.
+- **Perception** — YOLO11 + ByteTrack for vehicles and pedestrians, hot-swappable models.
+- **Speed** — homography calibration, kinematic regression with uncertainty, virtual loops.
+- **ANPR** — fast-alpr plus a Latvian OCR (ONNX) trained on synthetic LV plates.
+- **Vehicle attributes** — size, EU category (M1/N1/N2/N3/M2-M3/L), body type, colour; ReID.
+- **Calibration studio** — point, lane, vanishing-point and automatic methods, quality metrics,
+  versioned history with hashes, control-drive verification.
+- **Quick setup** — place the camera on a map, the road and its speed limit are pulled from
+  OpenStreetMap, the system self-calibrates from traffic and the EU plate size (0.520 m).
+- **Legal engine** — limits and fines in [`config/legal_lv.yaml`](config/legal_lv.yaml) with
+  references to likumi.lv; owner liability; tolerance and rounding rules.
+- **Evidence & review** — case queue, PDF protocol, tamper-evident storage, roles
+  `operator` / `supervisor` / `auditor` / `admin`.
+- **Metrology** — field-test module comparing against a reference device or GPS drive, PDF protocol.
+- **Training** — data collection, labelling UI, synthetic plates, OCR/YOLO training, model registry
+  with one-click rollback.
+- **Integrations** — registry adapters with mTLS/OAuth2, retries and circuit breaker; e-adrese;
+  webhooks for VMS (Milestone, Genetec). See [`docs/INTEGRATIONS_LV.md`](docs/INTEGRATIONS_LV.md).
+
+---
+
+## Requirements
+
+- Python **3.11+**
+- An NVIDIA GPU is strongly recommended (CPU works, but slowly). The demo ran on a laptop RTX 5060:
+  ~11 fps on 4K and ~5 fps on 1080p at the same time.
+- Windows 10/11 is the primary target (`start.bat`); Linux and macOS work with manual setup.
+- Internet access on first run to download model weights (YOLO11, fast-alpr, optional ReID/go2rtc).
+
+## Quick start
+
+### Windows
 
 ```bat
 start.bat
 ```
 
-**Первый запуск**
-- Создаётся окружение `%USERPROFILE%\.venvs\airadar` и ставятся PyTorch (CUDA 12.8) и зависимости. Если `requirements.txt` изменился, зависимости доустанавливаются автоматически.
-- Открывается консоль http://localhost:8080. Параллельно на **https://<IP-компьютера>:8443** поднимается защищённая страница для подключения телефона как камеры (сертификат самоподписанный).
-- Создаётся пользователь `admin`. Пароль записывается в `%USERPROFILE%\AIRadarData\INITIAL_ADMIN_PASSWORD.txt`; смените его после входа.
+On first run this creates a virtual environment in `%USERPROFILE%\.venvs\airadar`, installs
+PyTorch (CUDA 12.8) and the dependencies, opens http://localhost:8080 and starts the server.
+If `requirements.txt` changes, dependencies are updated automatically on the next start.
 
-**Где лежат данные.** SQLite, доказательства, ключи, датасеты и модели хранятся в `%USERPROFILE%\AIRadarData`, а не в OneDrive: синхронизация может повредить базу.
+### Linux / macOS
 
-**Тесты** (на этой машине запускайте по одному файлу, так экономнее по памяти):
-
-```bat
-for %f in (tests\test_*.py) do %USERPROFILE%\.venvs\airadar\Scripts\python.exe -m pytest -q %f
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install --upgrade pip
+# Pick the PyTorch build for your hardware: https://pytorch.org/get-started/locally/
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+python run.py            # options: --host 0.0.0.0 --port 8080 --https-port 8443 (0 = off)
 ```
 
-Всего 250+ тестов в шести файлах:
+### First login
 
-| Файл | Что покрывает |
+- The console is at **http://localhost:8080**. A second HTTPS server on **https://&lt;PC-IP&gt;:8443**
+  serves the phone-camera page (self-signed certificate).
+- On first start an `admin` user is created. Its random password is written to
+  `<data dir>/INITIAL_ADMIN_PASSWORD.txt`. **Log in, change the password and delete that file.**
+
+### Where data lives
+
+Database (SQLite), evidence, signing keys, datasets and models are stored in the directory set by
+`AIRADAR_DATA` (default `./data`). If the project sits inside OneDrive, `%USERPROFILE%\AIRadarData`
+is used automatically — file sync can corrupt SQLite. The `data/` folder is git-ignored; never
+commit it, it contains the device's private keys.
+
+### Demo cameras
+
+`config/cameras/demo_a1.yaml` and `demo_riga.yaml` expect videos in `data/demo/`
+(`traffic_4k.mp4`, `plates.mp4`). The videos are **not** shipped with the repository. Put any
+road-traffic clip there, or set `enabled: false` in those files.
+
+---
+
+## Connect a camera in 3 steps
+
+1. **Camera.** *Kameras → Pievienot kameru*, choose the type. For popular brands only IP, login and
+   password are needed — the stream URL is filled in automatically.
+2. **Location.** *Ātrā iestatīšana* (quick setup): drop the camera on the map and point the arrow
+   where it looks. The road, its type and speed limit come from OpenStreetMap — you only confirm.
+   The system then watches traffic for a few minutes, finds lanes, direction and the best
+   measurement zone, and shows a green / yellow / red quality grade with an explanation.
+3. **Mode.**
+   - **Monitoring** works immediately: statistics and alerts, no fines.
+   - **Enforcement** stays locked until one verification passes: a tape-measured control distance
+     (≤ 2 % error) or a GPS control drive (within device tolerance: 3 km/h up to 100 km/h, 3 % above).
+     Any recalibration re-locks it.
+
+Experts can open the full calibration studio with *Kalibrēt* directly on the live image.
+
+---
+
+## Configuration
+
+| File | Purpose |
 |---|---|
-| `test_core.py` | Ядро |
-| `test_sources.py` | Источники видео |
-| `test_calibration.py` | Калибровка |
-| `test_training.py` | Обучение |
-| `test_attributes.py` | Атрибуты ТС и ReID |
-| `test_legal.py` | Законы и метрология |
+| [`config/system.yaml`](config/system.yaml) | Device ID, model, GPU, ports, ANPR thresholds, privacy retention, review rules, integrations |
+| `config/cameras/*.yaml` | One file per camera: source, location, speed zone, calibration, lanes, enabled rules |
+| [`config/legal_lv.yaml`](config/legal_lv.yaml) | Speed limits, fines and penalty points with legal references |
 
-К ним добавляется `test_autosetup.py` для быстрой настройки.
-
----
-
-## Как подключить камеру за 3 шага (быстрая настройка)
-
-Для тех, кто не разбирается в калибровке. Система сама знает алгоритм; от человека нужны только камера и место, где она стоит.
-
-**1. Камера.** В разделе «Камеры» нажмите «Pievienot kameru» и выберите тип. Для популярных марок (Hikvision, Dahua, Axis, Reolink и др.) достаточно IP, логина и пароля: адрес потока подставится сам.
-
-| Тип | Как подключается |
-|---|---|
-| IP-камера RTSP / ONVIF | Есть автопоиск в сети |
-| USB-камера или карта захвата | Выбирается по имени устройства |
-| Google Nest | Через Google Device Access |
-| Телефон | Сканируете QR-код, открывается страница с камерой (HTTPS) |
-| Окно или экран компьютера | Только для мониторинга, без штрафов |
-| Видеофайл | Загружается как источник |
-
-**2. Место.** Нажмите «Ātrā iestatīšana».
-- Поставьте точку камеры на карте и стрелкой покажите, куда она смотрит.
-- Система находит дорогу в OpenStreetMap: название и номер, тип (город, жилая зона, асфальт или гравий вне города, автомагистраль) и разрешённую скорость по `config/legal_lv.yaml`. Вы только подтверждаете.
-- Дальше система несколько минут смотрит на поток и сама калибруется: по траекториям машин и стандартному размеру номера ЕС (0,520 м). Она находит полосы, направление движения и лучшую зону замера, а затем показывает оценку качества: зелёный, жёлтый или красный с объяснением.
-
-**3. Режим.**
-- **Мониторинг** включается сразу: статистика, тревоги, без штрафов.
-- **Штрафы** заблокированы законом до прохождения одной проверки:
-  - контрольный отрезок, измеренный рулеткой (ошибка не более 2 %), или
-  - контрольный проезд с GPS (ошибка в пределах допуска прибора: 3 км/ч до 100 км/ч, 3 % выше).
-- После любой перекалибровки проверку нужно пройти заново.
-
-Профессиональная калибровка остаётся для экспертов: кнопка «Kalibrēt» открывает студию прямо на живом изображении. В ней есть методы:
-- по точкам;
-- по полосам;
-- по точкам схода;
-- автоматический.
-
-Студия показывает метрики качества и неопределённость, хранит историю версий с хешами и умеет проводить контрольный проезд.
+**Secrets never go into YAML.** Registry tokens, OAuth client secrets and key passwords are read
+from environment variables or files (`token_env`, `client_secret_env`, `key_password_file`, …).
+Camera passwords are masked in the UI and API. Cameras added through the UI are saved to
+`config/cameras/<id>.yaml` (or `$AIRADAR_CONFIG/cameras/`) and may contain stream credentials, so
+`.gitignore` excludes everything there except the `demo_*.yaml` files.
 
 ---
 
-## Чем это лучше текущей системы в Латвии
-
-Текущая система CSDD — около 100 стационарных радаров и 33 участка контроля средней скорости. Каждая точка требует отдельного дорогого оборудования.
-
-| | Сейчас (CSDD) | AI RADAR |
-|---|---|---|
-| Оборудование | Отдельный радар или лидар на каждую точку | Любая существующая камера плюс GPU-сервер |
-| Нарушения | Скорость, средняя скорость, частично OCTA/TA | Скорость, участок, красный свет, полоса ОТ, встречка, дистанция, запрет остановки, OCTA, техосмотр |
-| Тревоги в реальном времени | Нет | Остановившаяся машина, пешеход на трассе, встречка, ТС в розыске, **клон номера** (несовпадение с реестром по классу, цвету или габаритам; «невозможное перемещение» между камерами по ReID) |
-| Распознавание номеров | — | Два независимых чтения: fast-alpr и собственный латвийский OCR. Голосование по кадрам и грамматика номеров LV |
-| Класс ТС для лимита и штрафа | По реестру | По реестру, плюс измеренные габариты и категория ЕС (M1/N1/N2/N3/M2-M3/L). При сомнении применяется более мягкий вариант |
-| Замер скорости | Один датчик | Регрессия траектории (гомография) и виртуальные петли с перекрёстной проверкой |
-| Защита от ложных штрафов | Допуск прибора | Допуск прибора, **минус 2σ**, проверки достоверности. Источники с ненадёжным временем кадра (экран, MJPEG, снимки) штрафы за скорость не создают никогда |
-| Доказательства | Фото | Фото, кропы, видеоклип, PDF на латышском с QR-проверкой подлинности, SHA-256-манифест, хеш-цепочка, HMAC-подпись, версия калибровки в деле |
-| Метрология | Поверка прибора | Встроенный модуль полевых испытаний: сравнение с эталоном или GPS, критерии, PDF-протокол |
-| GDPR | — | Псевдонимы HMAC, автоудаление по срокам, размытие лиц и чужих номеров, журнал доступа, готовая DPIA (`docs/DPIA_LV.md`, `docs/DPIA_RU.md`) |
-| Решение | Автоматически | Всегда человек; «четыре глаза» для штрафов от 300 €; аудитор только смотрит |
-| Самообучение | Нет | Система собирает трудные кадры с рабочих камер, оператор размечает, модель дообучается. Новая модель заменяет старую, только если она точнее на той же проверочной выборке |
-
----
-
-## Архитектура
+## Architecture
 
 ```
-Источники (sources.py): RTSP/ONVIF · HTTP/HLS/MJPEG · USB · Nest (SDM API, go2rtc) · телефон (WSS 8443) · окно/экран · файл
-        │  время кадра = момент съёмки (PTS / часы телефона), а не момент прихода
+Sources (sources.py): RTSP/ONVIF · HTTP/HLS/MJPEG · USB · Nest (SDM API, go2rtc) · phone (WSS 8443) · window/screen · file
+        │  frame time = capture time (PTS / phone clock), not arrival time
         ▼
-CameraWorker (поток на камеру)
-  ├─ YOLO11 + ByteTrack (GPU, горячая замена модели из реестра)   → ТС, пешеходы
-  ├─ гомография → Kinematics                                      → скорость ± σ, проверки достоверности
-  ├─ виртуальные петли (LineTimer)                                 → вторая независимая скорость
-  ├─ fast-alpr + LV OCR (ONNX) + грамматика LV                     → номер, голосование, оба чтения в деле
-  ├─ атрибуты ТС (габариты, категория ЕС, кузов, цвет) + ReID      → класс для лимита/штрафа, клоны номеров
-  ├─ правила кадра                                                 → красный, полоса ОТ, встречка, дистанция…
-  ├─ сбор обучающих данных (трудные кадры, кропы номеров)          → AIRadarData/datasets
-  └─ финализация трека → реестр (CSDD/OCTA/TA) → санкция по закону → метрологический журнал
+CameraWorker (one thread per camera)
+  ├─ YOLO11 + ByteTrack (GPU, hot model swap from registry)  → vehicles, pedestrians
+  ├─ homography → Kinematics                                  → speed ± σ, plausibility checks
+  ├─ virtual loops (LineTimer)                                → second independent speed
+  ├─ fast-alpr + LV OCR (ONNX) + LV plate grammar              → plate, voting, both reads in the case
+  ├─ vehicle attributes + ReID                                 → class for limit/fine, cloned plates
+  ├─ per-frame rules                                           → red light, bus lane, wrong way, distance…
+  ├─ training data collection                                  → <data>/datasets
+  └─ track finalisation → registry (CSDD/OCTA/TA) → sanction by law → metrology log
         ▼
-Services: очередь доказательств → evidence/ГГГГ/ММ/ДД/<UID>/ + SQLite (WAL); EventBus → WebSocket, webhooks (VMS)
-FastAPI: REST, MJPEG, роли operator / supervisor / auditor / admin; модули /api/sources, /api/calib,
-         /api/autosetup, /api/training, /api/attributes, /api/legal, /api/metrology
-Web: консоль «Nakts maiņa» (LV/RU/EN, светлая и тёмная тема, клавиатура, мобильная вёрстка)
+Services: evidence queue → evidence/YYYY/MM/DD/<UID>/ + SQLite (WAL); EventBus → WebSocket, webhooks
+FastAPI: REST, MJPEG, roles; /api/sources, /api/calib, /api/autosetup, /api/training,
+         /api/attributes, /api/legal, /api/metrology
+Web: operator console (LV/RU/EN, light/dark theme, keyboard-first, mobile layout)
 ```
 
-| Каталог или файл | Содержимое |
+| Path | Contents |
 |---|---|
-| `radar/sources.py`, `nest.py`, `go2rtc.py`, `onvif.py`, `pushhub.py`, `wincap.py`, `tls.py` | Все типы камер |
-| `radar/calibration.py`, `calib_hooks.py` | Решатели калибровки, качество, версии |
-| `radar/autosetup.py` | Быстрая настройка: OSM, автокалибровка, блокировка штрафов до проверки |
-| `radar/training/` | Сбор данных, разметка, синтетические номера LV, обучение OCR/YOLO, реестр моделей, задания |
-| `radar/vision/` | Детекция, LV OCR, атрибуты ТС, ReID, геометрия |
-| `radar/legal/`, `config/legal_lv.yaml` | Лимиты, штрафы со ссылками на likumi.lv, грамматика номеров |
-| `radar/metrology.py` | Полевые испытания и протокол |
-| `radar/evidence.py`, `radar/integrations.py` | Доказательства, PDF, адаптеры реестров (mTLS/OAuth2, circuit breaker), e-adrese |
-| `docs/` | DPIA (LV/RU), описание государственных интеграций |
+| `radar/sources.py`, `nest.py`, `go2rtc.py`, `onvif.py`, `pushhub.py`, `wincap.py`, `tls.py` | Camera sources |
+| `radar/calibration.py`, `calib_hooks.py` | Calibration solvers, quality, versions |
+| `radar/autosetup.py` | Quick setup: OSM lookup, auto-calibration, enforcement lock |
+| `radar/training/` | Data collection, labelling, synthetic LV plates, OCR/YOLO training, model registry |
+| `radar/vision/` | Detection, LV OCR, attributes, ReID, geometry |
+| `radar/legal/`, `config/legal_lv.yaml` | Limits, fines, plate grammar |
+| `radar/metrology.py` | Field tests and protocol |
+| `radar/evidence.py`, `radar/integrations.py` | Evidence, PDF, registry adapters, e-adrese |
+| `web/` | Operator console (vanilla JS, no build step) |
+| `docs/` | DPIA (LV/RU), government integration spec |
 
 ---
 
-## Подключение Google Nest
+## Tests
 
-Это делает владелец аккаунта сам в своём браузере. Регистрация платная (5 USD), и вход в Google выполняет человек.
+```bash
+python -m pytest -q tests/test_core.py      # run files one by one to keep memory low
+```
 
-1. Зарегистрируйтесь в https://console.nest.google.com/device-access и создайте проект.
-2. В Google Cloud Console включите Smart Device Management API и создайте OAuth-клиент типа «Web application».
-3. В мастере «Pievienot kameru → Google Nest» введите Project ID, Client ID и Client Secret и нажмите «Pieslēgties Google».
-
-Камеры с RTSP подключаются напрямую. Камеры только с WebRTC (новые Nest) идут через встроенный go2rtc, который скачивается и проверяется по SHA-256 автоматически. Секреты хранятся в `AIRadarData/integrations/nest.json` и наружу не отдаются.
-
----
-
-## Обучение на своих камерах
-
-- Каждая работающая камера сама откладывает полезные кадры: редкие ТС, ночь, низкая уверенность, кропы номеров, где два OCR разошлись. Лица размываются, есть квота диска и срок хранения.
-- В разделе «Apmācība» оператор подтверждает или исправляет разметку: клавиатурой, номер за 2–3 секунды.
-- Там же запускается дообучение OCR номеров LV, детектора номеров и детектора ТС.
-- Новая модель становится активной, только если она лучше текущей на той же проверочной выборке. Откат делается одной кнопкой, камеры подхватывают модель без перезапуска.
-
-**Текущие цифры.** Активный латвийский OCR обучен на 80 тыс. синтетических номеров LV:
-- на синтетике: 96,8 % номеров целиком, 99,2 % символов;
-- прежний глобальный OCR на той же выборке: 83,2 %;
-- скорость: 11 мс на номер.
-
-**Чего пока нет.** Точность на реальных латвийских камерах ещё не измерена. Нужны подтверждённые кадры с латвийских дорог: каждые несколько сотен размеченных номеров заметно повышают точность. Скорость измеряется при полевой проверке с GPS (раздел «Metroloģija»).
+| File | Covers |
+|---|---|
+| `test_core.py` | Core pipeline |
+| `test_sources.py` | Video sources, secret masking |
+| `test_calibration.py` | Calibration |
+| `test_autosetup.py` | Quick setup |
+| `test_training.py` | Training |
+| `test_attributes.py` | Vehicle attributes and ReID |
+| `test_legal.py` | Law engine, integrations, metrology |
 
 ---
 
-## Правовые принципы
+## Legal principles built in
 
-- **Ответственность владельца** за нарушения, зафиксированные техническим средством: применяется минимальный штраф, штрафные баллы не начисляются, пока не установлен водитель.
-- **Измеренная скорость.** Из неё вычитаются допуск прибора (3 км/ч до 100 км/ч, 3 % выше) и 2σ, результат округляется вниз. Наказываются только превышения от 11 км/ч.
-- **Неуверенный замер штраф не порождает.** Это малое число точек, короткая база, окклюзия, неравномерное движение, расхождение методов и ненадёжное время кадра.
-- **Класс ТС для лимита.** Более строгий лимит для тяжёлых (> 7,5 т) применяется, только если реестр или измерение это уверенно подтверждают. При сомнении берётся вариант в пользу водителя.
-- **Нарушения по реестру** (нет OCTA или техосмотра) создаются только при уверенности распознавания номера 0,8 и выше и совпадении класса ТС с реестром.
-- **Подозрение на клон** порождает тревогу, а не штраф по реестру.
-- **Иностранные ТС** помечаются «Нет в реестре LV». Владелец устанавливается через EUCARIS по Директиве (ЕС) 2015/413.
-- Суммы с пометкой `verified: false` в `config/legal_lv.yaml` должны проверить юристы. Ссылки на источники (likumi.lv) лежат рядом с каждой суммой.
-
----
-
-## Что нужно для реального внедрения
-
-1. **Метрология.** Утверждение типа и периодическая поверка ПО и камер как средства измерения скорости (Mērījumu vienotības nodrošināšanas likums, LNMC). Встроенный модуль «Metroloģija» готовит данные и протокол полевых испытаний.
-2. **Данные.** Адаптеры готовы, конфигурация описана в `docs/INTEGRATIONS_LV.md`. Нужны:
-   - договор с **CSDD** на доступ к реестру ТС и OCTA (через LTAB);
-   - договор с **VDVP** на e-adrese;
-   - договор с **Valsts policija / CSDD** о передаче материалов;
-   - подключение к EUCARIS.
-3. **DPIA** (черновик в `docs/`) и согласование с DVI.
-4. **Юридическая проверка** всех сумм и формулировок PDF-протокола.
-5. **Инфраструктура.**
-   - Edge-сервер с GPU. В демо ноутбучная RTX 5060 одновременно обрабатывала 4K (около 11 к/с) и 1080p (около 5 к/с); для круглосуточной работы нужен серверный GPU.
-   - Сеть до камер, UPS, NTP/PTP для контроля участков.
-6. **Безопасность.**
-   - Сертификат от доверенного центра вместо самоподписанного.
-   - Смена паролей.
-   - Ключи в HSM или защищённом хранилище.
-   - Резервные копии `AIRadarData`.
-7. **Облако (следующий этап).** Гибридная схема: обработка видео на месте (edge), облачная панель управления, обновления моделей и отчётность. Данные хранятся в ЛВ/ЕС.
+- **Owner liability** for camera-detected offences: minimum fine, no penalty points until the driver
+  is identified.
+- **Measured speed** minus device tolerance (3 km/h up to 100 km/h, 3 % above) and 2σ, rounded
+  down. Only excesses of 11 km/h or more are penalised.
+- **Uncertain measurement → no fine**: too few points, short baseline, occlusion, uneven motion,
+  method disagreement or unreliable frame timing.
+- **Heavy-vehicle limits** apply only when registry or measurement confirm it with confidence; in
+  doubt the driver gets the benefit.
+- **Registry offences** (no OCTA / inspection) require plate confidence ≥ 0.8 and a vehicle-class
+  match with the registry. A suspected clone raises an alert, not a fine.
+- **Foreign vehicles** are flagged "not in LV registry"; owners are found via EUCARIS
+  (Directive (EU) 2015/413).
+- Amounts marked `verified: false` in `config/legal_lv.yaml` **must be checked by a lawyer**.
 
 ---
 
-## Демо-материалы
+## Path to production
 
-| Файл | Сцена | Лицензия |
-|---|---|---|
-| `traffic_4k.mp4`, `traffic.mp4` | Чешская автомагистраль, 4 полосы | Демо-ролики Roboflow (supervision assets); лицензия не указана, только для тестов |
-| `plates.mp4` | Плотный поток, Великобритания | Pexels License |
+1. **Metrology** — type approval and periodic verification of software and cameras as a speed
+   measuring instrument (LNMC). The built-in *Metroloģija* module prepares the field-test data.
+2. **Data access** — agreements with CSDD (vehicle registry, OCTA via LTAB), VDVP (e-adrese),
+   Valsts policija, and EUCARIS. Adapters are ready, see [`docs/INTEGRATIONS_LV.md`](docs/INTEGRATIONS_LV.md).
+3. **DPIA** — drafts in [`docs/DPIA_LV.md`](docs/DPIA_LV.md) / [`docs/DPIA_RU.md`](docs/DPIA_RU.md); approval with the Data State Inspectorate.
+   Note: law-enforcement use may be a high-risk AI system under the EU AI Act (Regulation (EU) 2024/1689).
+4. **Legal review** of all amounts and PDF wording.
+5. **Infrastructure** — server-grade GPU, network to cameras, UPS, NTP/PTP for section control.
+6. **Security** — a CA-issued certificate, password rotation, keys in an HSM, backups of the data
+   directory. See [SECURITY.md](SECURITY.md).
 
-Номера в роликах иностранные, поэтому латвийская грамматика распознаёт их как «персонализированные» или «нет в реестре LV». Это ожидаемо. Скорости на A1-демо (грузовики 87–91 км/ч, то есть ровно их ограничитель скорости в ЕС) подтверждают корректность калибровки.
+---
 
-О вирусной истории «китайский студент построил систему за $20 и продал Гонконгу». Под постом есть пометка сообщества: госзакупки в Гонконге требуют тендера, а сама история не подтверждена. Этот проект не копирует её, а решает задачу для Латвии.
+## Contributing
+
+Issues and pull requests are welcome. Please run the tests for the files you touch, keep secrets
+out of commits, and never commit real footage or plates of identifiable people.
+
+## License
+
+AI RADAR is released under the [GNU Affero General Public License v3.0](LICENSE). It depends on
+[Ultralytics YOLO](https://github.com/ultralytics/ultralytics), which is itself AGPL-3.0: if you run
+a modified version as a network service you must publish your changes, and closed-source commercial
+use requires an Ultralytics Enterprise licence. Third-party components are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
