@@ -17,6 +17,10 @@ Latvian, Russian and English.
 > adapters** — real ones require agreements with the agencies (see [Path to production](#path-to-production)).
 >
 > This is **not** a type-approved measuring instrument. Do not use it to issue real fines.
+>
+> Independent personal project. It is **not** affiliated with or endorsed by Valsts policija, CSDD or any other Latvian authority; agency names describe the intended integration targets only.
+
+For a technical deep-dive into the algorithms (timing, calibration, speed, ANPR, evidence, training loop), see [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ---
 
@@ -154,6 +158,8 @@ Camera passwords are masked in the UI and API. Cameras added through the UI are 
 ---
 
 ## Architecture
+
+How each part works and which algorithms it uses is described in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ```
 Sources (sources.py): RTSP/ONVIF · HTTP/HLS/MJPEG · USB · Nest (SDM API, go2rtc) · phone (WSS 8443) · window/screen · file
